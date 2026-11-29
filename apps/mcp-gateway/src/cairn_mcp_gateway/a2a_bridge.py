@@ -26,12 +26,41 @@ module's wire encoding, not its shape.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
+from cairn_kernel.errors import MissingDependencyError
+from cairn_kits.loop.budget import RunBudget
+from cairn_kits.loop.contract import AgentSpec
 from cairn_kits.mcp import BoundedContextServer, McpRegistry, ToolNotRegisteredError
 
 from cairn_mcp_gateway.gateway import McpGateway
+
+#: R6-18 (design §6): a static, per-agent-id approval-endpoint
+#: template -- the same shape, and the same judgement call, as
+#: ``cairn_api.routes_agents.APPROVAL_ENDPOINT_TEMPLATES``. Not imported
+#: from there: ``cairn_api`` and ``cairn_mcp_gateway`` are both
+#: applications at the top of the dependency graph
+#: (``.importlinter``'s ``apps-are-roots``), and one app importing
+#: another's route module would be a worse coupling than repeating
+#: three short strings.
+LAUNCH_AGENT_APPROVAL_ENDPOINTS: dict[str, str] = {
+    "assessment-explainer": "/v1/assessment-runs/{project_id}/narrative:approve",
+    "design-proposer": "/v1/designs/{project_id}/revisions/{revision_id}:approve",
+    "modernize-proposer": "/v1/transformations/{run_id}/review-comments",
+}
+
+_BUDGET_FIELDS: tuple[str, ...] = (
+    "max_steps",
+    "max_model_calls",
+    "max_wall_clock_seconds",
+    "max_total_tokens",
+    "max_cost_micro_usd",
+)
+
+
+def _budget_dict(budget: RunBudget) -> dict[str, int]:
+    return {field_name: getattr(budget, field_name) for field_name in _BUDGET_FIELDS}
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,11 +72,22 @@ class AgentCard:
     so no separate identity scheme is invented. ``skills`` mirrors
     ``BoundedContextServer.tools``: the names of the capabilities this
     agent exposes, in A2A's vocabulary.
+
+    The five fields below ``skills`` (R6-18, design §6) are populated
+    only for the three launch-agent cards :func:`launch_agent_card_for`
+    builds -- every per-server card :func:`agent_card_for` builds keeps
+    them ``None``, exactly as before this unit, so the existing per-
+    server card tests pass unchanged.
     """
 
     agent_id: str
     name: str
     skills: tuple[str, ...]
+    schema_name: str | None = None
+    budget: Mapping[str, int] | None = None
+    required_role: str | None = None
+    propose_only: bool | None = None
+    approval_endpoint: str | None = None
 
 
 def agent_card_for(server: BoundedContextServer) -> AgentCard:
@@ -65,6 +105,45 @@ def agent_cards_for_registry(registry: McpRegistry) -> tuple[AgentCard, ...]:
     fresh from the registry each call so a card can never drift from
     what is actually registered."""
     return tuple(agent_card_for(server) for server in registry.servers())
+
+
+def launch_agent_card_for(spec: AgentSpec) -> AgentCard:
+    """Derive one of the three launch agents' own card (R6-18, design
+    §6): skills (``spec.toolset``, already ``READ``/``PROPOSE``-only --
+    ``AgentSpec.build`` refuses anything else, R-AGENT-03), the output
+    schema name, the registered budget, the required role,
+    ``propose_only=True`` always (never configurable: an agent run
+    cannot execute anything, ADR-019 §6), and the approval endpoint for
+    whatever artefact its proposal becomes.
+
+    Raises ``MissingDependencyError`` if ``spec.agent_id`` names no
+    known launch agent -- fails closed rather than publishing a card
+    with no approval endpoint, which would silently violate design
+    §6's own requirement that every published card resolve one.
+    """
+
+    approval_endpoint = LAUNCH_AGENT_APPROVAL_ENDPOINTS.get(spec.agent_id)
+    if approval_endpoint is None:
+        raise MissingDependencyError(
+            f"no approval endpoint is registered for launch agent {spec.agent_id!r}"
+        )
+    return AgentCard(
+        agent_id=spec.agent_id,
+        name=spec.agent_id,
+        skills=spec.toolset,
+        schema_name=spec.output_schema.schema_name,
+        budget=_budget_dict(spec.budget),
+        required_role=spec.required_role.value,
+        propose_only=True,
+        approval_endpoint=approval_endpoint,
+    )
+
+
+def launch_agent_cards_for(specs: Sequence[AgentSpec]) -> tuple[AgentCard, ...]:
+    """Every launch agent's own card, built fresh from its spec each
+    call -- the same "never drift from what is actually registered"
+    discipline :func:`agent_cards_for_registry` already applies."""
+    return tuple(launch_agent_card_for(spec) for spec in specs)
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,14 +198,25 @@ class A2ABridge:
     uses, so authentication, authorization and tool resolution happen
     exactly once, in exactly one place, for both paths. The bridge's own
     job is strictly agent-card publication and message translation.
+
+    ``launch_agents`` (R6-18) defaults to empty: no deployment wires a
+    real ``AgentSpec`` catalog yet (the same documented gap
+    ``cairn_api.create_app``'s own ``agent_catalog`` default names), so
+    a bridge built with none still behaves exactly as it did before
+    this unit -- the "existing per-server card tests still pass
+    unchanged" acceptance line.
     """
 
     gateway: McpGateway
+    launch_agents: tuple[AgentSpec, ...] = ()
 
     def agent_cards(self) -> tuple[AgentCard, ...]:
         """Publish an agent card for every bounded-context server
-        reachable through this bridge -- the "agent card exchange"."""
-        return agent_cards_for_registry(self.gateway.registry)
+        reachable through this bridge, plus one for each launch agent
+        this bridge was built with -- the "agent card exchange"."""
+        return agent_cards_for_registry(self.gateway.registry) + launch_agent_cards_for(
+            self.launch_agents
+        )
 
     def _agent_card_for_skill(self, skill: str) -> AgentCard | None:
         for card in self.agent_cards():
@@ -167,6 +257,7 @@ class A2ABridge:
 
 
 __all__ = [
+    "LAUNCH_AGENT_APPROVAL_ENDPOINTS",
     "A2ABridge",
     "A2AMessage",
     "A2AResult",
@@ -175,6 +266,8 @@ __all__ = [
     "a2a_result_to_mcp_result",
     "agent_card_for",
     "agent_cards_for_registry",
+    "launch_agent_card_for",
+    "launch_agent_cards_for",
     "mcp_call_to_a2a_message",
     "mcp_result_to_a2a_result",
 ]
