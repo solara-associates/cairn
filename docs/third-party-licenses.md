@@ -8,13 +8,17 @@ All are compatible with Apache-2.0 distribution. Transitive dependency
 trees are not reproduced here; re-run the generator for a complete
 snapshot before a release if a stricter guarantee is needed.
 
-**Last verified: 2026-11-17 (unit 831, `docs/roadmap-r4-r5-oss.md` §3).**
-Python section re-generated and diffed against this file — no change
-needed, still current. Rust section was stale (see that section's own
-note) and is corrected below. No GPL, AGPL, SSPL, or other
-copyleft-incompatible licence found anywhere in the dependency tree
-checked; `psycopg`'s LGPL-3.0 remains the one licence requiring the
-explanation already given below, unchanged.
+**Last verified: 2026-11-29 (s928 launch-readiness pass).** Python
+section re-generated (`uvx --from pip-licenses pip-licenses`, run
+against a synced `.venv`) and diffed against this file: R6
+(`packages/adapters`, `packages/kernel`) added three new direct
+dependencies not previously listed here -- `google-adk`, `google-genai`
+and `vaid-mint` -- added below. Rust and npm sections unchanged since
+2026-11-17; no new external crate or npm runtime dependency was added
+in R6. No GPL, AGPL, SSPL, or other copyleft-incompatible licence found
+anywhere in the dependency tree checked; `psycopg`'s LGPL-3.0 remains
+the one licence requiring the explanation already given below,
+unchanged.
 
 ## Python
 
@@ -32,9 +36,11 @@ explanation already given below, unchanged.
 | click | 8.5.1 | BSD-3-Clause | https://github.com/pallets/click/ |
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause | https://github.com/pyca/cryptography |
 | fastapi | 0.162.5 | MIT | https://github.com/fastapi/fastapi |
+| google-adk | 2.15.1 | Apache-2.0 | https://google.github.io/adk-docs/ |
 | google-api-core | 2.44.0 | Apache-2.0 | https://github.com/googleapis/google-cloud-python |
 | google-auth | 2.62.2 | Apache-2.0 | https://github.com/googleapis/google-cloud-python |
 | google-cloud-kms | 3.19.0 | Apache-2.0 | https://github.com/googleapis/google-cloud-python |
+| google-genai | 2.34.0 | Apache-2.0 | https://github.com/googleapis/python-genai |
 | googleapis-common-protos | 1.76.0 | Apache-2.0 | https://github.com/googleapis/google-cloud-python |
 | grimp | 3.19 | BSD License | https://grimp.readthedocs.io/ |
 | grpc-google-iam-v1 | 0.14.6 | Apache-2.0 | https://github.com/googleapis/google-cloud-python |
@@ -66,6 +72,14 @@ explanation already given below, unchanged.
 | typing_extensions | 4.16.0 | PSF-2.0 | https://github.com/python/typing_extensions |
 | urllib3 | 2.8.0 | MIT | https://github.com/urllib3/urllib3 |
 | uvicorn | 0.54.0 | BSD-3-Clause | https://uvicorn.dev/ |
+| vaid-mint | 0.11.0 | Apache-2.0 | https://github.com/solara-associates/vaid |
+
+**`vaid-mint` is published by Solara Associates, but as an independent
+open-source library on PyPI, pinned and verified offline like any other
+dependency above (ADR-020 §3) -- not a call to Solara-owned
+infrastructure. Its own dependency, `vaid-pop` (0.2.0, Apache-2.0,
+same repository), is pulled in transitively and not imported directly
+by CAIRN.**
 
 **psycopg is LGPL-3.0-only.** It is used unmodified as a library
 (imported, not vendored or statically linked into a distributed
