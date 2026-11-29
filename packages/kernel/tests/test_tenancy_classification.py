@@ -34,6 +34,8 @@ def test_tenancy_baseline_tables_are_classified() -> None:
         "approval",
         "execution_record",
         "transformation_run",
+        "agent_run",
+        "agent_step",
     }
     assert TENANCY_CLASSIFICATION["schema_migration"] is TenancyScope.GLOBAL
 

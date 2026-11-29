@@ -49,6 +49,11 @@ TABLE_CLASSIFICATIONS: tuple[TableClassification, ...] = (
     # R3-03b: a transformation run belongs to one tenant's one project,
     # same scope as subject_revision/approval/execution_record.
     TableClassification(table="transformation_run", scope=TenancyScope.PROJECT),
+    # R6-15 (ADR-019 §1): an agent run is "scoped to one tenant and one
+    # project", same scope as transformation_run; its steps inherit the
+    # run's own scope.
+    TableClassification(table="agent_run", scope=TenancyScope.PROJECT),
+    TableClassification(table="agent_step", scope=TenancyScope.PROJECT),
 )
 
 TENANCY_CLASSIFICATION: dict[str, TenancyScope] = {

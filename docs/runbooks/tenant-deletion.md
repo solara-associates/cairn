@@ -30,6 +30,9 @@ of date.
 | `subject_revision` | PROJECT | **Preserved unchanged.** Append-only by migration trigger; cannot be deleted by any role. |
 | `ledger_entry` | TENANT | **Preserved unchanged.** Append-only by migration trigger; cannot be deleted by any role. |
 | `mapping_proposal` | TENANT | **Preserved unchanged.** Append-only by migration trigger (R2-01); cannot be deleted by any role. References `tenant(tenant_id)` the same way `ledger_entry` does, which is part of why `tenant` rows are scrubbed rather than deleted. |
+| `transformation_run` | PROJECT | **Preserved unchanged.** Append-only by migration trigger (R3-03b); cannot be deleted by any role. |
+| `agent_run` | PROJECT | **Preserved unchanged.** Sealed once terminal (`agent_run_seal_terminal`), referenced by `agent_step`'s foreign key; this procedure never touches it (R6-15). |
+| `agent_step` | PROJECT | **Preserved unchanged.** Append-only by migration trigger (R6-15); cannot be deleted by any role. |
 | `schema_migration`, `schema_migration_history`, `tenant_context_secret` | GLOBAL | Not tenant data; not touched. |
 | `mapping_release`, `mapping_release_review` | GLOBAL | Global mapping registry content and workflow history (R2-01, spec 8.1); not tenant data, not touched. |
 
