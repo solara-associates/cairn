@@ -155,10 +155,14 @@ Extend `apps/mcp-gateway/a2a_bridge.py` per design §6: three launch-agent cards
 Add the ten R6 rules below to `tools/conformance/rules.yaml` with their real check commands and evidence paths; confirm R-CONF-01 (every mandatory rule maps to a check) still passes; move ADR-019 from `Proposed` to `Accepted` only on Allan's word; add the ADR to `docs/adr/README.md`'s decision log; write the `CHANGELOG.md` entry for `0.6.0` describing what actually landed and what has never run against a real provider.
 **Acceptance:** `uv run python -m cairn_kernel.conformance -q` exits zero over a non-empty rule set, with all ten new rules reporting a real result; and a grep over `*.md` finds no claim that CAIRN is agentic that is not true of the merged code.
 
-### R6-20 — Live Vertex smoke test
-**Est.** 1 session. **Depends on** R6-19 and **on every operator action in `docs/specs/r6-operator-actions.md` being complete** — this unit cannot be done without them.
-`tests/integration/test_vertex_gemini_live.py`, marked `live_model`, deselected by default, skipped unless `CAIRN_LIVE_MODEL_SMOKE=1` and the three Vertex settings are present. One call, tiny fixed prompt, two-field schema.
-**Acceptance:** `uv run pytest -q` (default) collects a non-empty suite and **does not** select the live test; `CAIRN_LIVE_MODEL_SMOKE=1 uv run pytest -m live_model -q` makes exactly one real Vertex call and asserts a schema-valid response with non-zero token counts and a non-zero computed cost. Run by hand before the release, never in CI.
+### R6-20 -- Live Vertex smoke test (rewritten under the 926 OSS rule: documentation only)
+**Est.** 1 session (spent writing the runbook, not a test). **Depends on** R6-19.
+
+Originally specified as `tests/integration/test_vertex_gemini_live.py` committed to this repository, deselected by default, skipped unless `CAIRN_LIVE_MODEL_SMOKE=1` and the three Vertex settings are present, run by hand against `docs/specs/r6-operator-actions.md`'s operator actions on `solara-cairn-dev` before release. CAIRN is open source: nothing in it may depend on a Solara-owned cloud project or Solara paying for a model call, so this unit does not commit that test file, does not depend on `solara-cairn-dev` or any operator action against it, and is never run by Solara or by this repository's own CI.
+
+What this unit actually delivers instead: `docs/runbooks/vertex-live-smoke-test.md`, the complete, copy-pasteable walkthrough a CAIRN user follows against **their own** GCP project to prove `VertexGeminiAdapter` against a real Vertex AI Gemini endpoint -- the exact same one call, tiny fixed prompt, two-field schema design, as a runbook rather than a committed test file.
+
+**Acceptance:** `docs/runbooks/vertex-live-smoke-test.md` exists, names the exact env vars, the exact test content to save locally, and the exact two commands (`uv run pytest -q` selecting nothing live by default; `CAIRN_LIVE_MODEL_SMOKE=1 uv run pytest -m live_model -q` making the one real call). No new file lands under `tests/integration/`, and `uv run pytest -q` (this repository's own default run) continues to collect only what it already collects today.
 
 ---
 
@@ -194,5 +198,5 @@ Part B targets are not claimed here, on track or otherwise.
 1. **ADR-019 is `Proposed`.** It moves to `Accepted` on your word, not on a merge. Nothing in Wave 1 should start before that.
 2. **Budgets in §3 are initial numbers, not measurements.** They were chosen to bound a run, not from observed token use, and the first real runs will move them. Worth setting a cost ceiling you are comfortable with per run before R6-03 fixes the defaults.
 3. **Assessment as a ninth bounded context** is a deviation from ADR-011's enumeration of eight. The alternative is folding assessment's four read tools into the `estate` server, which would put two application services behind one bounded-context server. Recommendation: the ninth server; your call.
-4. **R6-20 is blocked on the operator actions** and is the only thing that proves the ADK adapter against a real provider. Until it has run, the honest claim is "agentic against deterministic adapters", not "agentic".
-5. **`CHANGELOG.md`'s `0.5.0` entry** says R5 shipped "MCP/A2A surfaces" as part of a complete release, while one bounded-context server of eight exists. That reads as more than is there. R6-19 is the natural place to correct it, but it is your wording to approve.
+4. **Resolved (926):** R6-20 is now a runbook (`docs/runbooks/vertex-live-smoke-test.md`) a user runs against their own GCP project, not a test this repository or Solara ever runs. Until a user runs it themselves, the honest claim stays "agentic against deterministic and fake adapters", not "agentic" -- `CHANGELOG.md`'s R6 entry says so in exactly those words.
+5. **`CHANGELOG.md`'s `0.5.0` entry** says R5 shipped "MCP/A2A surfaces" as part of a complete release, while one bounded-context server of eight existed at the time. That reads as more than was there at that point in time. Left as written (926): it is a historical release note about what was true on 2026-11-24, not a claim about the current tree, and rewriting a past release's own notes is Allan's call to make, not this session's.

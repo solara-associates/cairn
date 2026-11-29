@@ -1,0 +1,182 @@
+# Live Vertex AI Gemini smoke test (bring your own GCP project)
+
+Status: R6-20, rewritten under the 926 OSS rule -- CAIRN depends on no
+Solara-owned cloud project and no Solara-paid model call. This unit is
+**documentation only**: it does not add a test file to this repository,
+does not run in CI, and is never executed by Solara against
+`solara-cairn-dev` or any other Solara account. It is the exact
+walkthrough a CAIRN user follows against **their own** GCP project, once,
+by hand, to prove `cairn_adapters.model.vertex_gemini.VertexGeminiAdapter`
+(R6-06) actually talks to a real Vertex AI Gemini endpoint -- the one
+thing every other test in this repository cannot prove, because every
+other test runs against `FakeModelAdapter`/`DeterministicAgentLoop` by
+design (see `CHANGELOG.md`'s R6 entry).
+
+## What this proves, and what it does not
+
+`FakeModelAdapter` is the default `ModelPort` everywhere in this
+repository, and `DeterministicAgentLoop` is what every agent test
+actually runs against. `VertexGeminiAdapter` is real, shipped code
+(request/response translation, residency-checked location, ADC-only
+authentication, no API key path -- see the module's own docstring) that
+**no test in this repository calls**. Running the steps below once,
+against your own project, is the only way to find out whether that
+adapter actually works against a real Gemini endpoint. It proves one
+call. It does not replace the fake-adapter test suite, and it is not a
+load test, a cost benchmark, or a residency audit.
+
+## Prerequisites: your own GCP project
+
+Everything below is your own project, your own credentials, your own
+cost. None of it touches a Solara-owned project, account, or billing
+line.
+
+1. Enable the Vertex AI API on your project:
+
+   ```
+   gcloud services enable aiplatform.googleapis.com --project=<your-project-id>
+   ```
+
+2. Authenticate so the Vertex client's application-default-credentials
+   path (the only authentication path `VertexGeminiAdapter` has --
+   there is no API key anywhere in that module) resolves to you or a
+   service account you control:
+
+   ```
+   gcloud auth application-default login
+   gcloud auth application-default set-quota-project <your-project-id>
+   ```
+
+   If you would rather authenticate as a service account, grant it
+   `roles/aiplatform.user` -- the least-privilege role that permits
+   `generateContent`, and nothing else (no tuning, no dataset access,
+   no deployment).
+
+3. Pick a region from `cairn_modules.sovereignty.UK_ALLOWED_REGIONS` --
+   `VertexGeminiSettings` refuses any other location at construction
+   time (ADR-007's residency choice; see `vertex_gemini.py`'s own
+   docstring for why).
+
+4. Pick an exact Gemini model id with a registered price rate in
+   `vertex_gemini.py`'s `_KNOWN_PRICE_RATES` (at the time this was
+   written: `gemini-2.5-pro-002`, `gemini-2.5-flash-002`) -- an
+   unregistered model id fails closed in `price_rate_for_model` rather
+   than being silently priced at zero. Reverify these rates against
+   Vertex AI's current public price list before trusting the cost
+   figure this smoke test reports; they are a point-in-time read, not
+   a live lookup.
+
+5. Set the three non-secret settings the adapter validates at
+   construction (A5.13 -- a missing one fails at startup, never three
+   steps into a run):
+
+   ```
+   export CAIRN_VERTEX_PROJECT=<your-project-id>
+   export CAIRN_VERTEX_LOCATION=<a UK_ALLOWED_REGIONS region>
+   export CAIRN_GEMINI_MODEL=<an exact model id from _KNOWN_PRICE_RATES>
+   ```
+
+## The smoke test itself
+
+Save this as `tests/integration/test_vertex_gemini_live.py` **in your own
+checkout only** -- it is deliberately not committed to this repository,
+so that no CI run and no Solara-operated checkout can ever select it by
+accident:
+
+```python
+import os
+
+import pytest
+from cairn_adapters.model.vertex_gemini import VertexGeminiAdapter, VertexGeminiSettings
+from cairn_kernel.model.ports import ModelRequest, SafetyParameters, StructuredOutputExpectation
+
+pytestmark = pytest.mark.live_model
+
+_SCHEMA = StructuredOutputExpectation(
+    schema_name="live_smoke.v1",
+    schema={
+        "type": "object",
+        "required": ["answer"],
+        "properties": {"answer": {"type": "string"}},
+    },
+)
+
+
+@pytest.mark.skipif(
+    os.environ.get("CAIRN_LIVE_MODEL_SMOKE") != "1",
+    reason="set CAIRN_LIVE_MODEL_SMOKE=1 to make one real Vertex AI call",
+)
+def test_one_real_vertex_call_returns_a_schema_valid_response() -> None:
+    settings = VertexGeminiSettings(
+        project=os.environ["CAIRN_VERTEX_PROJECT"],
+        location=os.environ["CAIRN_VERTEX_LOCATION"],
+        model=os.environ["CAIRN_GEMINI_MODEL"],
+    )
+    adapter = VertexGeminiAdapter(settings)
+
+    response = adapter.generate(
+        ModelRequest(
+            prompt="Reply with a JSON object: {\"answer\": \"ok\"}",
+            structured_output=_SCHEMA,
+            safety=SafetyParameters(max_output_tokens=64),
+            tenant_id="live-smoke-tenant",
+            correlation_id="live-smoke-correlation",
+        )
+    )
+
+    assert response.output.get("answer")
+    assert response.input_tokens > 0
+    assert response.output_tokens > 0
+```
+
+Register the marker in your own `pyproject.toml` (or add a local
+`pytest.ini`) so `-m live_model` resolves and an unmarked default run
+does not pick it up by accident:
+
+```toml
+[tool.pytest.ini_options]
+markers = ["live_model: makes a real call to a configured model provider"]
+```
+
+## Running it
+
+Confirm the default run still collects a non-empty suite and does
+**not** select the live test:
+
+```
+uv run pytest -q
+```
+
+Then make the one real call, by hand, against your own project:
+
+```
+CAIRN_LIVE_MODEL_SMOKE=1 uv run pytest -m live_model -q
+```
+
+A pass means: one real Vertex AI Gemini call, a schema-valid response,
+non-zero input and output token counts, and (via
+`cairn_kernel.model.cost.compute_cost_micro_usd` against the price rate
+you registered) a non-zero computed cost for that one call.
+
+## Cost and budget
+
+Three things bound the cost of running this, and they are the same
+design commitments `docs/specs/r6-operator-actions.md`'s own cost
+section already names: the per-run budgets `RunBudget` enforces (five
+dimensions, none unbounded), the fact that `FakeModelAdapter` stays the
+default everywhere else so nothing else in your deployment calls a real
+provider unless you explicitly opt it in the way this runbook does, and
+the fact that this is one call with a tiny, fixed prompt. Set a billing
+budget alert on your own GCP project before running this, the same way
+you would before running any other paid API call for the first time.
+
+## What this does not do
+
+It does not deploy CAIRN. It does not wire a real `AgentLoopPort` run
+through `VertexGeminiAdapter` end to end (that composition -- binding a
+real `AgentLoopPort`, a real `ModelPort` and a real `ToolInvokerPort`
+together -- is the deployment's own composition root to build, per
+ADR-019 §2, not something this repository does for you). It is the one
+call that proves the adapter itself talks to a real endpoint; everything
+above that call is still proven only against `FakeModelAdapter` and
+`DeterministicAgentLoop`, as `CHANGELOG.md`'s own R6 entry says plainly.
