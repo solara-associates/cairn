@@ -20,6 +20,9 @@ import { renderTransformValidate } from "./screens/transform-validate";
 import { renderTransformEvidence } from "./screens/transform-evidence";
 import { renderTransformReview } from "./screens/transform-review";
 import { renderPlanApproval } from "./screens/plan-approval";
+import { renderAgentStart } from "./screens/agent-start";
+import { renderAgentRun } from "./screens/agent-run";
+import { renderAgentProposal } from "./screens/agent-proposal";
 
 const statusElement = document.querySelector<HTMLParagraphElement>("#status");
 
@@ -76,6 +79,9 @@ export function buildRouter(container: HTMLElement): Router {
   });
   router.register({ name: "transform-review", render: (c) => renderTransformReview(c, router) });
   router.register({ name: "plan-approval", render: (c) => renderPlanApproval(c, router) });
+  router.register({ name: "agent-start", render: (c) => renderAgentStart(c, router) });
+  router.register({ name: "agent-run", render: (c) => renderAgentRun(c, router) });
+  router.register({ name: "agent-proposal", render: (c) => renderAgentProposal(c, router) });
   return router;
 }
 
