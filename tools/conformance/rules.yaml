@@ -292,3 +292,136 @@ rules:
       - packages/modules/src/cairn_modules/design/diagram.py
       - packages/modules/src/cairn_modules/planning/roadmap.py
       - packages/modules/src/cairn_modules/planning/iac_plan.py
+
+  - id: R-AGENT-01
+    title: >-
+      Agent step, model-call and wall-clock budgets are enforced before each
+      step, and exhaustion terminates the run
+    owner: ai
+    mandatory: true
+    check: uv run pytest packages/kits/tests/test_run_budget.py -q
+    evidence:
+      - packages/kits/tests/test_run_budget.py
+      - packages/kits/src/cairn_kits/loop/budget.py
+
+  - id: R-AGENT-02
+    title: >-
+      Token and cost budgets are enforced inside ModelGateway before the
+      adapter is reached; a run with no registered budget is refused
+    owner: ai
+    mandatory: true
+    check: uv run pytest packages/kernel/tests/test_model_run_budget.py -q
+    evidence:
+      - packages/kernel/tests/test_model_run_budget.py
+      - packages/kernel/src/cairn_kernel/model/run_budget.py
+
+  - id: R-AGENT-03
+    title: >-
+      An agent toolset contains only READ or PROPOSE tools; a mutating tool
+      is rejected at AgentSpec construction and again before invocation
+    owner: ai
+    mandatory: true
+    check: >-
+      uv run pytest packages/kits/tests/test_tool_capability.py
+      packages/kits/tests/test_loop_authority_boundary.py
+      packages/adapters/tests/test_agent_adk_adapter.py -q
+    evidence:
+      - packages/kits/tests/test_tool_capability.py
+      - packages/kits/tests/test_loop_authority_boundary.py
+      - packages/adapters/tests/test_agent_adk_adapter.py
+
+  - id: R-AGENT-04
+    title: >-
+      cairn_kits.loop can reach no approval or execution authority (AST
+      import test and an import-linter contract)
+    owner: ai
+    mandatory: true
+    check: uv run pytest packages/kits/tests/test_loop_authority_boundary.py -q
+    evidence:
+      - packages/kits/tests/test_loop_authority_boundary.py
+      - .importlinter
+
+  - id: R-AGENT-05
+    title: No model call in an agent run bypasses ModelGateway
+    owner: ai
+    mandatory: true
+    check: uv run pytest packages/adapters/tests/test_agent_adk_adapter.py -q
+    evidence:
+      - packages/adapters/tests/test_agent_adk_adapter.py
+      - packages/adapters/src/cairn_adapters/agent_adk/adapter.py
+
+  - id: R-AGENT-06
+    title: The agent framework appears nowhere outside cairn_adapters.agent_adk (A6.port)
+    owner: platform
+    mandatory: true
+    check: uv run lint-imports
+    evidence:
+      - .importlinter
+      - packages/adapters/src/cairn_adapters/agent_adk
+
+  - id: R-AGENT-07
+    title: >-
+      Every prompt is a versioned file referenced by id; no prompt literal
+      reaches a model call (A6.prompts)
+    owner: ai
+    mandatory: true
+    check: uv run pytest packages/kits/tests/test_prompt_registry.py -q
+    evidence:
+      - packages/kits/tests/test_prompt_registry.py
+      - packages/kits/src/cairn_kits/loop/prompt_registry.py
+      - prompts/
+
+  - id: R-AGENT-08
+    title: >-
+      Every agent proposal is validated against its domain contract before
+      persistence; an invalid proposal is never persisted and never
+      displayed
+    owner: ai
+    mandatory: true
+    check: >-
+      uv run pytest packages/modules/tests/test_assessment_agent.py
+      packages/modules/tests/test_design_agent.py
+      packages/modules/tests/test_modernize_agent.py -q
+    evidence:
+      - packages/modules/tests/test_assessment_agent.py
+      - packages/modules/tests/test_design_agent.py
+      - packages/modules/tests/test_modernize_agent.py
+
+  - id: R-AGENT-09
+    title: >-
+      Every agent step is recorded in audit and in the run's sealed evidence
+      with prompt id and version, model id, parameters and tool calls; a
+      tampered step is detected
+    owner: evidence
+    mandatory: true
+    check: >-
+      uv run pytest apps/worker/tests/test_agent_runner.py
+      tests/integration/test_agent_run_persistence.py -q
+    evidence:
+      - apps/worker/tests/test_agent_runner.py
+      - tests/integration/test_agent_run_persistence.py
+      - packages/modules/src/cairn_modules/agents/evidence.py
+
+  - id: R-AGENT-10
+    title: >-
+      Every MCP server has an instantiate-and-call smoke test, and every
+      registered tool declares a capability and a required role
+      (A8.mcp-smoke)
+    owner: platform
+    mandatory: true
+    check: >-
+      uv run pytest apps/mcp-gateway/tests/test_estate_server.py
+      apps/mcp-gateway/tests/test_mappings_server.py
+      apps/mcp-gateway/tests/test_ingestion_server.py
+      apps/mcp-gateway/tests/test_finops_server.py
+      apps/mcp-gateway/tests/test_tenancy_server.py
+      apps/mcp-gateway/tests/test_design_server.py
+      apps/mcp-gateway/tests/test_transformation_server.py -q
+    evidence:
+      - apps/mcp-gateway/tests/test_estate_server.py
+      - apps/mcp-gateway/tests/test_mappings_server.py
+      - apps/mcp-gateway/tests/test_ingestion_server.py
+      - apps/mcp-gateway/tests/test_finops_server.py
+      - apps/mcp-gateway/tests/test_tenancy_server.py
+      - apps/mcp-gateway/tests/test_design_server.py
+      - apps/mcp-gateway/tests/test_transformation_server.py

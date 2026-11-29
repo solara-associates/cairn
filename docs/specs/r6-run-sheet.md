@@ -1,6 +1,8 @@
 # R6 run sheet — implementation units, acceptance tests, conformance rules
 
-**Status:** design only. No unit below has started. Target release `v0.6.0`.
+**Status:** R6-01 through R6-18 are merged to `main`, each behind its own PR with its own acceptance test green. R6-19 (this unit) is in progress; R6-20 remains, rewritten under the OSS rule below to documentation only -- see `~/solara/reports/s926/REPORT-s926.md`. Target release `v0.6.0`.
+
+**OSS rule (926):** CAIRN is open source. Nothing in it may depend on a Solara-owned cloud project or Solara paying for a model call. R6-20 and the dev deploy below are documentation of how a user deploys CAIRN on their own GCP project, never an action this repository, its CI, or Solara's own account takes.
 **Design:** `docs/specs/r6-agentic-design.md`. **Decision:** `docs/adr/ADR-019-agentic-workflows.md`.
 **Operator prerequisites:** `docs/specs/r6-operator-actions.md`.
 

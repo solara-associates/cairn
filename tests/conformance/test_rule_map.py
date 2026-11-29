@@ -36,6 +36,16 @@ SPEC_RULE_IDS = frozenset(
         "R-OPCLASS-01",
         "R-ADR-01",
         "R-VER-01",
+        "R-AGENT-01",
+        "R-AGENT-02",
+        "R-AGENT-03",
+        "R-AGENT-04",
+        "R-AGENT-05",
+        "R-AGENT-06",
+        "R-AGENT-07",
+        "R-AGENT-08",
+        "R-AGENT-09",
+        "R-AGENT-10",
     }
 )
 

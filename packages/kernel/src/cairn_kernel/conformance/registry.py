@@ -73,6 +73,43 @@ V0_RULE_TITLES: dict[str, str] = {
         " must agree"
     ),
     "R-VER-01": "Diagram, plan and IaC share model/mapping/pattern versions",
+    "R-AGENT-01": (
+        "Agent step, model-call and wall-clock budgets are enforced before each"
+        " step, and exhaustion terminates the run"
+    ),
+    "R-AGENT-02": (
+        "Token and cost budgets are enforced inside ModelGateway before the"
+        " adapter is reached; a run with no registered budget is refused"
+    ),
+    "R-AGENT-03": (
+        "An agent toolset contains only READ or PROPOSE tools; a mutating tool"
+        " is rejected at AgentSpec construction and again before invocation"
+    ),
+    "R-AGENT-04": (
+        "cairn_kits.loop can reach no approval or execution authority (AST"
+        " import test and an import-linter contract)"
+    ),
+    "R-AGENT-05": "No model call in an agent run bypasses ModelGateway",
+    "R-AGENT-06": "The agent framework appears nowhere outside cairn_adapters.agent_adk (A6.port)",
+    "R-AGENT-07": (
+        "Every prompt is a versioned file referenced by id; no prompt literal"
+        " reaches a model call (A6.prompts)"
+    ),
+    "R-AGENT-08": (
+        "Every agent proposal is validated against its domain contract before"
+        " persistence; an invalid proposal is never persisted and never"
+        " displayed"
+    ),
+    "R-AGENT-09": (
+        "Every agent step is recorded in audit and in the run's sealed evidence"
+        " with prompt id and version, model id, parameters and tool calls; a"
+        " tampered step is detected"
+    ),
+    "R-AGENT-10": (
+        "Every MCP server has an instantiate-and-call smoke test, and every"
+        " registered tool declares a capability and a required role"
+        " (A8.mcp-smoke)"
+    ),
 }
 
 
