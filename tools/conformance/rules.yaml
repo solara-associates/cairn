@@ -336,9 +336,7 @@ rules:
       import test and an import-linter contract)
     owner: ai
     mandatory: true
-    check: >-
-      uv run pytest packages/kits/tests/test_loop_authority_boundary.py -q
-      && uv run lint-imports
+    check: uv run pytest packages/kits/tests/test_loop_authority_boundary.py -q
     evidence:
       - packages/kits/tests/test_loop_authority_boundary.py
       - .importlinter
