@@ -123,6 +123,8 @@ class _GatewayBackedLlm:
         context: AgentRunContext,
         sink: _StepSink,
         system_instruction: str,
+        prompt_id: str,
+        prompt_version: int,
     ) -> None:
         from google.adk.models.base_llm import BaseLlm
         from google.genai import types as genai_types
@@ -131,6 +133,8 @@ class _GatewayBackedLlm:
         context_ref = context
         sink_ref = sink
         system_instruction_ref = system_instruction
+        prompt_id_ref = prompt_id
+        prompt_version_ref = prompt_version
 
         class _Impl(BaseLlm):
             def __init__(self) -> None:
@@ -162,6 +166,8 @@ class _GatewayBackedLlm:
                         "model": response.model,
                         "input_tokens": response.input_tokens,
                         "output_tokens": response.output_tokens,
+                        "prompt_id": prompt_id_ref,
+                        "prompt_version": prompt_version_ref,
                     },
                 )
                 sink_ref.add(step)
@@ -277,12 +283,15 @@ class AdkAgentLoop:
 
         sink = _StepSink(context=context)
         system_instruction = self._resolve_system_instruction(spec)
+        prompt_id, prompt_version = spec.prompt_references[0]
 
         model = _GatewayBackedLlm(
             model_gateway=self.model_gateway,
             context=context,
             sink=sink,
             system_instruction=system_instruction,
+            prompt_id=prompt_id,
+            prompt_version=prompt_version,
         )
 
         tools = [

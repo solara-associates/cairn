@@ -74,6 +74,13 @@ PRESERVED_AUDIT_TABLES: tuple[str, ...] = (
     # transformation manifest is a record a tenant deletion must not
     # erase.
     "transformation_run",
+    # R6-15: agent_step is append-only (agent_step_append_only); agent_run
+    # is sealed once terminal (agent_run_seal_terminal) and, before that,
+    # is itself referenced by agent_step's foreign key -- an agent run's
+    # own record of what it did is evidence a tenant deletion must not
+    # erase, the same reasoning as transformation_run.
+    "agent_run",
+    "agent_step",
 )
 
 #: Classified GLOBAL: no per-tenant rows exist in these tables at all.

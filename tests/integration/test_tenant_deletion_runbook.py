@@ -117,6 +117,21 @@ def _seed_tenant(
             " VALUES (%s, %s, 1, '[]'::jsonb, '{}'::jsonb, 0, 0, 0, 'alice')",
             (tenant_id, project_id),
         )
+        run_id = connection.execute(
+            "INSERT INTO agent_run"
+            " (tenant_id, project_id, agent_id, agent_version, actor,"
+            "  correlation_id, state, content_hash)"
+            " VALUES (%s, %s, 'assessment-explainer', 1, 'alice', 'corr-agent-1',"
+            "  'PENDING', 'sha256:agentrun')"
+            " RETURNING run_id",
+            (tenant_id, project_id),
+        ).fetchone()[0]
+        connection.execute(
+            "INSERT INTO agent_step"
+            " (run_id, tenant_id, project_id, step_index, kind, detail)"
+            " VALUES (%s, %s, %s, 0, 'MODEL_CALL', '{}'::jsonb)",
+            (run_id, tenant_id, project_id),
+        )
     sink = PostgresAuditSink(dsn, signed_assertion(tenant_id, project_id))
     sink.append(
         AuditEntry(
