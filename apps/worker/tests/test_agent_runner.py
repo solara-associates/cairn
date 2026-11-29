@@ -10,13 +10,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from cairn_kernel.evidence import EvidenceOutput, verify_envelope
+from cairn_kernel.evidence import verify_envelope
 from cairn_kernel.hex import TenantId
 from cairn_kernel.model.ports import StructuredOutputExpectation
 from cairn_kernel.security import InMemoryAuditSink, Role
 from cairn_kernel.tenancy import TenantContext, tenant_scope
 from cairn_kernel.testing import FakeEvidenceSigner, FakeEvidenceVerifier
-
 from cairn_kits.loop import (
     AgentRunState,
     AgentSpec,
@@ -27,7 +26,6 @@ from cairn_kits.loop import (
     StepKind,
 )
 from cairn_kits.mcp import BoundedContextServer, McpRegistry, ToolCapability
-
 from cairn_modules.agents.runs import FakeAgentRunRepository, QueuedAgentRun
 from cairn_worker.agent_runner import run_next_queued_agent_run
 
@@ -36,7 +34,11 @@ PROJECT_ID = "22222222-2222-2222-2222-222222222222"
 
 _OUTPUT_SCHEMA = StructuredOutputExpectation(
     schema_name="demo_proposal.v1",
-    schema={"type": "object", "required": ["summary"], "properties": {"summary": {"type": "string"}}},
+    schema={
+        "type": "object",
+        "required": ["summary"],
+        "properties": {"summary": {"type": "string"}},
+    },
 )
 _PROPOSAL: dict[str, object] = {"summary": "a proposal"}
 
@@ -265,7 +267,12 @@ def test_tampering_with_a_recorded_step_is_detected(
         AgentStep(
             index=0,
             kind=StepKind.MODEL_CALL,
-            detail={"provider": "fake", "model": "fake-model-v1", "input_tokens": 10, "output_tokens": 5},
+            detail={
+                "provider": "fake",
+                "model": "fake-model-v1",
+                "input_tokens": 10,
+                "output_tokens": 5,
+            },
         ),
     )
     loop = DeterministicAgentLoop(steps, clock=_FixedClock(), scripted_proposal=_PROPOSAL)
@@ -285,7 +292,10 @@ def test_tampering_with_a_recorded_step_is_detected(
     tampered = replace(
         envelope,
         model_calls=(
-            {**envelope.model_calls[0], "parameters": {"input_tokens": 999_999, "output_tokens": 5}},
+            {
+                **envelope.model_calls[0],
+                "parameters": {"input_tokens": 999_999, "output_tokens": 5},
+            },
         ),
     )
 

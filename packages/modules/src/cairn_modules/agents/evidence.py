@@ -33,7 +33,6 @@ from cairn_kernel.evidence import (
     seal_evidence,
 )
 from cairn_kernel.model.cost import ModelPriceTable, compute_cost_micro_usd, default_price_table
-
 from cairn_kits.loop.contract import AgentRun, StepKind
 
 EVIDENCE_SUBJECT_KIND = "agent_run"
@@ -44,7 +43,9 @@ def _outcome(run: AgentRun) -> str:
     return "PASS" if run.state.value == "COMPLETED" else "FAIL"
 
 
-def _model_call_entry(step_index: int, detail: Mapping[str, object], table: ModelPriceTable) -> dict[str, object]:
+def _model_call_entry(
+    step_index: int, detail: Mapping[str, object], table: ModelPriceTable
+) -> dict[str, object]:
     provider = str(detail.get("provider", ""))
     model = str(detail.get("model", ""))
     input_tokens = int(detail.get("input_tokens", 0) or 0)
@@ -52,7 +53,11 @@ def _model_call_entry(step_index: int, detail: Mapping[str, object], table: Mode
     cost_micro_usd: int | None
     try:
         cost_micro_usd = compute_cost_micro_usd(
-            table, provider=provider, model=model, input_tokens=input_tokens, output_tokens=output_tokens
+            table,
+            provider=provider,
+            model=model,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
         )
     except ModelPriceUnavailableError:
         cost_micro_usd = None

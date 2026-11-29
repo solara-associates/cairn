@@ -10,9 +10,7 @@ import pytest
 from cairn_kernel.errors import NotFoundError, ValidationError
 from cairn_kernel.hex import TenantId
 from cairn_kernel.tenancy import TenantContext, tenant_scope
-
 from cairn_kits.loop.contract import AgentRunState, AgentStep, StepKind
-
 from cairn_modules.agents.runs import FakeAgentRunRepository, QueuedAgentRun
 
 TENANT_ID = "11111111-1111-1111-1111-111111111111"
@@ -59,7 +57,9 @@ def test_enqueuing_the_same_run_id_twice_is_rejected(_ambient_tenant_context: No
         repo.enqueue(_queued())
 
 
-def test_claim_next_pending_moves_to_running_and_is_claimed_once(_ambient_tenant_context: None) -> None:
+def test_claim_next_pending_moves_to_running_and_is_claimed_once(
+    _ambient_tenant_context: None,
+) -> None:
     repo = FakeAgentRunRepository()
     repo.enqueue(_queued("run-1"))
     repo.enqueue(_queued("run-2"))
@@ -111,7 +111,9 @@ def test_claim_next_pending_is_scoped_to_its_own_tenant() -> None:
         assert repo.claim_next_pending(tenant_id=TENANT_ID) is None
 
 
-def test_write_restart_read_round_trip_returns_every_step_in_order(_ambient_tenant_context: None) -> None:
+def test_write_restart_read_round_trip_returns_every_step_in_order(
+    _ambient_tenant_context: None,
+) -> None:
     """The A8.persistence-roundtrip proof: steps appended one at a time
     are returned, via a fresh ``load`` call standing in for "after a
     restart", in exactly the order they were written."""
@@ -120,9 +122,7 @@ def test_write_restart_read_round_trip_returns_every_step_in_order(_ambient_tena
     repo.enqueue(_queued())
     repo.claim_next_pending(tenant_id=TENANT_ID)
 
-    steps = tuple(
-        AgentStep(index=i, kind=StepKind.MODEL_CALL, detail={"i": i}) for i in range(5)
-    )
+    steps = tuple(AgentStep(index=i, kind=StepKind.MODEL_CALL, detail={"i": i}) for i in range(5))
     for step in steps:
         repo.append_step("run-1", step)
 
@@ -182,7 +182,9 @@ def test_load_unknown_run_raises_not_found() -> None:
         repo.load("no-such-run")
 
 
-def test_queued_info_returns_the_original_project_and_correlation_id(_ambient_tenant_context: None) -> None:
+def test_queued_info_returns_the_original_project_and_correlation_id(
+    _ambient_tenant_context: None,
+) -> None:
     repo = FakeAgentRunRepository()
     repo.enqueue(_queued())
     info = repo.queued_info("run-1")

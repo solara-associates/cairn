@@ -20,7 +20,6 @@ from __future__ import annotations
 
 from cairn_kernel.hex import OperationClass, ProjectId, TenantId
 from cairn_kernel.security import AuditEntry, AuditSink
-
 from cairn_kits.loop.contract import AgentStep
 
 from cairn_modules.agents.runs import AgentRunRepository

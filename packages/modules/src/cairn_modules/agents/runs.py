@@ -29,7 +29,6 @@ from cairn_kernel.errors import NotFoundError, ValidationError
 from cairn_kernel.hex import TenantId
 from cairn_kernel.hex.primitives import Port
 from cairn_kernel.tenancy import assert_tenant_allowed, current_tenant_context
-
 from cairn_kits.loop.contract import AgentRun, AgentRunState, AgentStep
 
 

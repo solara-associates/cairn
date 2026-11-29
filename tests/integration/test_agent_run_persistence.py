@@ -33,7 +33,9 @@ def _seed_project(dsn: str) -> dict[str, uuid.UUID]:
     return ids
 
 
-def _insert_run(connection: psycopg.Connection, ids: dict[str, uuid.UUID], **overrides: object) -> uuid.UUID:
+def _insert_run(
+    connection: psycopg.Connection, ids: dict[str, uuid.UUID], **overrides: object
+) -> uuid.UUID:
     row = {
         "agent_id": "assessment-explainer",
         "agent_version": 1,
@@ -115,8 +117,7 @@ def test_terminal_agent_run_cannot_be_modified_or_deleted(migrated_database: str
         run_id = _insert_run(connection, ids)
         connection.execute("UPDATE agent_run SET state = 'RUNNING' WHERE run_id = %s", (run_id,))
         connection.execute(
-            "UPDATE agent_run SET state = 'FAILED', terminal_reason = 'budget'"
-            " WHERE run_id = %s",
+            "UPDATE agent_run SET state = 'FAILED', terminal_reason = 'budget' WHERE run_id = %s",
             (run_id,),
         )
 
@@ -159,8 +160,7 @@ def test_agent_step_is_monotonic_append_only_and_scoped_to_its_run(
 
         with pytest.raises(psycopg.errors.CheckViolation, match="append-only"):
             connection.execute(
-                "UPDATE agent_step SET detail = '{}'::jsonb"
-                " WHERE run_id = %s AND step_index = 0",
+                "UPDATE agent_step SET detail = '{}'::jsonb WHERE run_id = %s AND step_index = 0",
                 (run_id,),
             )
         with pytest.raises(psycopg.errors.CheckViolation, match="append-only"):
