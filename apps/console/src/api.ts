@@ -40,9 +40,14 @@ async function ensureFreshToken(): Promise<void> {
   await refreshAccessToken(config.oidc, session.refreshToken);
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  extraHeaders?: Record<string, string>,
+): Promise<T> {
   await ensureFreshToken();
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", ...extraHeaders };
   const token = getSession().token;
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -542,6 +547,66 @@ export type PlanApprovalView = {
   approval: PlanApprovalThread;
 };
 
+// --- R6-17: agent console (design §8.2) ---
+
+/** The five ``RunBudget`` dimensions, by their domain field names. */
+export type AgentBudget = {
+  max_steps: number;
+  max_model_calls: number;
+  max_wall_clock_seconds: number;
+  max_total_tokens: number;
+  max_cost_micro_usd: number;
+};
+
+/** Consumption keyed by ``BudgetDimension``'s own value names -- not
+ * the ``RunBudget`` field names, since this is what was actually
+ * spent, not a limit. */
+export type AgentBudgetConsumption = {
+  STEPS: number;
+  MODEL_CALLS: number;
+  TOTAL_TOKENS: number;
+  COST_MICRO_USD: number;
+};
+
+export type AgentRunState = "PENDING" | "RUNNING" | "COMPLETED" | "FAILED" | "BUDGET_EXCEEDED" | "CANCELLED";
+
+export type StartAgentRunResponse = {
+  run_id: string;
+  state: AgentRunState;
+};
+
+export type AgentRunHeader = {
+  run_id: string;
+  agent_id: string;
+  agent_version: number;
+  actor: string;
+  state: AgentRunState;
+  terminal_reason: string | null;
+  created_at: string;
+  budget: AgentBudget;
+  consumption: AgentBudgetConsumption;
+};
+
+export type AgentStepKind = "MODEL_CALL" | "TOOL_CALL";
+
+export type AgentStep = {
+  index: number;
+  kind: AgentStepKind;
+  detail: Record<string, unknown>;
+};
+
+export type AgentRunSteps = {
+  run_id: string;
+  steps: AgentStep[];
+};
+
+export type AgentRunProposal = {
+  run_id: string;
+  agent_id: string;
+  proposal: Record<string, unknown>;
+  approval_endpoint: string | null;
+};
+
 export const api = {
   createProject(input: { name: string; customer_name?: string }): Promise<Project> {
     return request("POST", "/v1/projects", input);
@@ -694,5 +759,27 @@ export const api = {
   },
   listApprovalDecisions(revisionId: string): Promise<PlanApprovalThread> {
     return request("GET", `/v1/plans/${revisionId}/approval-comments`);
+  },
+  startAgentRun(
+    projectId: string,
+    input: { agent_id: string; inputs?: Record<string, unknown>; budget_override?: Partial<AgentBudget> },
+    idempotencyKey: string,
+  ): Promise<StartAgentRunResponse> {
+    return request("POST", `/v1/projects/${projectId}/agent-runs`, input, {
+      "Idempotency-Key": idempotencyKey,
+    });
+  },
+  getAgentRun(runId: string): Promise<AgentRunHeader> {
+    return request("GET", `/v1/agent-runs/${runId}`);
+  },
+  getAgentRunSteps(runId: string, after?: number): Promise<AgentRunSteps> {
+    const suffix = after === undefined ? "" : `?after=${after}`;
+    return request("GET", `/v1/agent-runs/${runId}/steps${suffix}`);
+  },
+  getAgentRunProposal(runId: string): Promise<AgentRunProposal> {
+    return request("GET", `/v1/agent-runs/${runId}/proposal`);
+  },
+  cancelAgentRun(runId: string): Promise<AgentRunHeader & { evidence_payload_hash: string }> {
+    return request("POST", `/v1/agent-runs/${runId}:cancel`);
   },
 };

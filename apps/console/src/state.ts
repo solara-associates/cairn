@@ -16,6 +16,8 @@ export type Session = {
   // kept separate from `planId` (R2-07's roadmap plan id), since the
   // revision id is what the approval routes are keyed on.
   planRevisionId: string | null;
+  // R6-17: the agent console's own run id (design §8.2).
+  agentRunId: string | null;
 };
 
 const session: Session = {
@@ -29,6 +31,7 @@ const session: Session = {
   planId: null,
   transformRunId: null,
   planRevisionId: null,
+  agentRunId: null,
 };
 
 export function getSession(): Session {
@@ -61,6 +64,10 @@ export function setPlanRevisionId(planRevisionId: string | null): void {
   session.planRevisionId = planRevisionId;
 }
 
+export function setAgentRunId(agentRunId: string | null): void {
+  session.agentRunId = agentRunId;
+}
+
 export function setPatternId(patternId: string | null): void {
   session.patternId = patternId;
 }
@@ -84,4 +91,5 @@ export function resetSession(): void {
   session.planId = null;
   session.transformRunId = null;
   session.planRevisionId = null;
+  session.agentRunId = null;
 }

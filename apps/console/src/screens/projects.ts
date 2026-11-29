@@ -16,6 +16,9 @@ function projectRow(project: Project): string {
       <button type="button" data-action="select-project-for-transform" data-project-id="${project.project_id}">
         Review a transformation
       </button>
+      <button type="button" data-action="select-project-for-agent" data-project-id="${project.project_id}">
+        Start an agent run
+      </button>
     </li>
   `;
 }
@@ -88,6 +91,14 @@ export async function renderProjects(container: HTMLElement, router: Router): Pr
     if (projectId) {
       setProjectId(projectId);
       void router.go("transform-run");
+    }
+  });
+
+  onClick(container, "select-project-for-agent", (_event, target) => {
+    const projectId = target.dataset.projectId;
+    if (projectId) {
+      setProjectId(projectId);
+      void router.go("agent-start");
     }
   });
 
