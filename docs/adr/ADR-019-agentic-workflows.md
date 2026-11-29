@@ -81,7 +81,7 @@ This is the rule the rest of the design exists to make true, and it restates ADR
 
 ### 7. Honesty until it lands
 
-No document in this repository says CAIRN is agentic until the implementation units in `docs/specs/r6-run-sheet.md` have landed and their acceptance tests pass. This ADR is `Proposed`, not `Accepted`; the design documents it refers to describe intended behaviour and say so; and the `CHANGELOG.md` entry for this work records a design, not a capability.
+No document in this repository says CAIRN is agentic until the implementation units in `docs/specs/r6-run-sheet.md` have landed and their acceptance tests pass. At the time this ADR was proposed, none had: it was `Proposed`, not `Accepted`, and the `CHANGELOG.md` entry for this work recorded a design, not a capability. This ADR is now `Accepted` (see the header above) and the run sheet's units have landed, but the honesty rule does not relax just because the ADR did: `CHANGELOG.md` and `README.md` continue to say exactly what is tested and no more -- a bounded agent loop, with budgets, persistence, an API and a console, proven only against a deterministic fake model, never against a real model provider, until a user runs the opt-in live smoke test themselves.
 
 ## Consequences
 
