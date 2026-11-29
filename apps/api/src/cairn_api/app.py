@@ -30,8 +30,10 @@ from cairn_contracts.mapping.pattern import PatternCatalogueRelease
 from cairn_contracts.posture import ControlCatalogueRelease
 from cairn_kernel.errors import CairnError, UnauthenticatedError
 from cairn_kernel.evidence import FAKE_ALGORITHM, EvidenceSigner
+from cairn_kernel.execution_gate.idempotency import IdempotencyStorePort
 from cairn_kernel.outbox import InMemoryOutboxStore, OutboxStore
 from cairn_kernel.security import AuditSink, InMemoryAuditSink, Principal
+from cairn_modules.agents.runs import AgentRunRepository, FakeAgentRunRepository
 from cairn_modules.assessment import AssessmentService, CheckpointStore, InMemoryCheckpointStore
 from cairn_modules.connections import ConnectionRegistry
 from cairn_modules.design import load_pattern_catalogue
@@ -52,6 +54,7 @@ from fastapi.responses import JSONResponse
 
 from cairn_api.errors import problem_from_error
 from cairn_api.middleware import AuthMiddleware, CairnErrorMiddleware
+from cairn_api.routes_agents import AgentCatalog, register_agent_routes
 from cairn_api.routes_approval_console import PlanApprovalRegistry, register_approval_console_routes
 from cairn_api.routes_assessment import register_assessment_routes
 from cairn_api.routes_connections import register_connections_routes
@@ -292,6 +295,9 @@ def create_app(
     transformation_run_repository: TransformationRunRepository | None = None,
     transformation_validation_checks: tuple[ValidationPort, ...] | None = None,
     approval_console_registry: PlanApprovalRegistry | None = None,
+    agent_catalog: AgentCatalog | None = None,
+    agent_run_repository: AgentRunRepository | None = None,
+    agent_idempotency_store: IdempotencyStorePort | None = None,
 ) -> FastAPI:
     service_version = _service_version()
     probe = readiness or (dict)
@@ -381,6 +387,14 @@ def create_app(
         validation_checks=transformation_validation_checks
         if transformation_validation_checks is not None
         else _default_validation_checks(),
+    )
+
+    register_agent_routes(
+        app,
+        agent_catalog=agent_catalog or {},
+        run_repository=agent_run_repository or FakeAgentRunRepository(),
+        evidence_signer=resolved_evidence_signer,
+        idempotency_store=agent_idempotency_store,
     )
 
     app.add_exception_handler(CairnError, _cairn_error_handler)

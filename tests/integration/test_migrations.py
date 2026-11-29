@@ -71,7 +71,7 @@ def app_role_session(
 def test_migrations_up_and_down_round_trip(migration_database: str) -> None:
     migrator = Migrator(migration_database)
     assert migrator.up() == (
-        "0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009",
+        "0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010",
     )
     with psycopg.connect(migration_database) as connection:
         assert _public_tables(connection) == {
@@ -97,7 +97,7 @@ def test_migrations_up_and_down_round_trip(migration_database: str) -> None:
     assert migrator.down(
         BASELINE, allow_multiple=True, allow_destructive=True
     ) == (
-        "0009", "0008", "0007", "0006", "0005", "0004", "0003", "0002", "0001",
+        "0010", "0009", "0008", "0007", "0006", "0005", "0004", "0003", "0002", "0001",
     )
     with psycopg.connect(migration_database) as connection:
         assert _public_tables(connection) == {
@@ -105,7 +105,7 @@ def test_migrations_up_and_down_round_trip(migration_database: str) -> None:
             "schema_migration_history",
         }
     assert migrator.up() == (
-        "0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009",
+        "0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010",
     )
 
 

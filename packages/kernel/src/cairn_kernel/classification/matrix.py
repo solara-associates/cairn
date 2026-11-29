@@ -998,6 +998,53 @@ OPERATIONS: tuple[OperationEntry, ...] = (
         mutation_class=MutationClass.READ_ONLY,
         tenancy_scope=TenancyScope.PROJECT,
     ),
+    # --- apps/api: agent run routes (R6-16, design §8.1) ---
+    # Starting an agent run enqueues a new agent_run row through
+    # AgentRunRepository.enqueue -- CAIRN's own workspace state, never a
+    # customer environment (ADR-019 §6: an agent can only propose, never
+    # execute) -- so Class B WORKSPACE_MUTATION/INTERNAL_MUTATION with no
+    # compensation contract, the same reasoning every other CAIRN-
+    # internal-store write route above already uses. Reading a run's
+    # header, steps or proposal is Class A READ_ONLY. Cancelling a run
+    # mutates its own agent_run row to CANCELLED and seals evidence --
+    # CAIRN's own workspace action again, Class B WORKSPACE_MUTATION/
+    # INTERNAL_MUTATION, same reasoning as the evidence-package routes
+    # above.
+    OperationEntry(
+        surface=SurfaceKind.API,
+        name="api.POST /v1/projects/{project_id}/agent-runs",
+        operation_class=OperationClass.WORKSPACE_MUTATION,
+        mutation_class=MutationClass.INTERNAL_MUTATION,
+        tenancy_scope=TenancyScope.PROJECT,
+    ),
+    OperationEntry(
+        surface=SurfaceKind.API,
+        name="api.GET /v1/agent-runs/{run_id}",
+        operation_class=OperationClass.READ,
+        mutation_class=MutationClass.READ_ONLY,
+        tenancy_scope=TenancyScope.PROJECT,
+    ),
+    OperationEntry(
+        surface=SurfaceKind.API,
+        name="api.GET /v1/agent-runs/{run_id}/steps",
+        operation_class=OperationClass.READ,
+        mutation_class=MutationClass.READ_ONLY,
+        tenancy_scope=TenancyScope.PROJECT,
+    ),
+    OperationEntry(
+        surface=SurfaceKind.API,
+        name="api.GET /v1/agent-runs/{run_id}/proposal",
+        operation_class=OperationClass.READ,
+        mutation_class=MutationClass.READ_ONLY,
+        tenancy_scope=TenancyScope.PROJECT,
+    ),
+    OperationEntry(
+        surface=SurfaceKind.API,
+        name="api.POST /v1/agent-runs/{run_id}:cancel",
+        operation_class=OperationClass.WORKSPACE_MUTATION,
+        mutation_class=MutationClass.INTERNAL_MUTATION,
+        tenancy_scope=TenancyScope.PROJECT,
+    ),
     OperationEntry(
         surface=SurfaceKind.EVENT,
         name="execution.failed.v1",

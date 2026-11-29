@@ -108,9 +108,11 @@ def _run(**overrides: object) -> AgentRun:
 def test_every_illegal_state_transition_raises() -> None:
     legal = {
         (AgentRunState.PENDING, AgentRunState.RUNNING),
+        (AgentRunState.PENDING, AgentRunState.CANCELLED),
         (AgentRunState.RUNNING, AgentRunState.COMPLETED),
         (AgentRunState.RUNNING, AgentRunState.FAILED),
         (AgentRunState.RUNNING, AgentRunState.BUDGET_EXCEEDED),
+        (AgentRunState.RUNNING, AgentRunState.CANCELLED),
     }
     for current in AgentRunState:
         for target in AgentRunState:

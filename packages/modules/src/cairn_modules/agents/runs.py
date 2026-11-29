@@ -23,12 +23,14 @@ from __future__ import annotations
 
 import threading
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Protocol
 
 from cairn_kernel.errors import NotFoundError, ValidationError
 from cairn_kernel.hex import TenantId
 from cairn_kernel.hex.primitives import Port
 from cairn_kernel.tenancy import assert_tenant_allowed, current_tenant_context
+from cairn_kits.loop.budget import RunBudget
 from cairn_kits.loop.contract import AgentRun, AgentRunState, AgentStep
 
 
@@ -38,7 +40,13 @@ class QueuedAgentRun:
     ``AgentRun`` itself carries, plus ``project_id``, which ADR-019 §1
     scopes a run to but which ``AgentRun`` (``cairn_kits.loop``) does not
     carry as a field -- the repository is the first place it is actually
-    required, paired with its run."""
+    required, paired with its run.
+
+    ``budget`` (R6-16) is this run's own effective ``RunBudget`` -- the
+    agent's registered default, or a caller's downward-only override --
+    carried alongside the run because the worker that eventually drives
+    it is a separate process with no other way to learn which budget
+    this particular run was started under."""
 
     run_id: str
     agent_id: str
@@ -47,6 +55,8 @@ class QueuedAgentRun:
     project_id: str
     actor: str
     correlation_id: str
+    budget: RunBudget
+    created_at: datetime
 
     def __post_init__(self) -> None:
         for field_name, value in (
@@ -61,6 +71,8 @@ class QueuedAgentRun:
                 raise ValidationError(f"queued agent run {field_name} must not be blank")
         if not isinstance(self.agent_version, int) or self.agent_version <= 0:
             raise ValidationError("queued agent run agent_version must be a positive integer")
+        if not isinstance(self.budget, RunBudget):
+            raise ValidationError("queued agent run budget must be a RunBudget")
 
 
 class AgentRunRepository(Port, Protocol):
@@ -158,10 +170,18 @@ class FakeAgentRunRepository:
     def complete(self, run: AgentRun) -> None:
         with self._lock:
             stored = self._require(run.run_id)
-            if stored.run.state is not AgentRunState.RUNNING:
+            #: A run reaches COMPLETED/FAILED/BUDGET_EXCEEDED only from
+            #: RUNNING (the worker's own terminal states). CANCELLED
+            #: (R6-16) is the one exception: a caller may cancel a run
+            #: a worker never claimed, so PENDING -> CANCELLED is also
+            #: accepted here.
+            still_pending_cancel = (
+                stored.run.state is AgentRunState.PENDING and run.state is AgentRunState.CANCELLED
+            )
+            if stored.run.state is not AgentRunState.RUNNING and not still_pending_cancel:
                 raise ValidationError(
-                    f"agent run {run.run_id} is {stored.run.state.value}, not RUNNING;"
-                    " only a running run can be completed"
+                    f"agent run {run.run_id} is {stored.run.state.value}; only a RUNNING run"
+                    " can be completed, or a PENDING run cancelled"
                 )
             if tuple(stored.run.steps) != tuple(run.steps):
                 raise ValidationError(

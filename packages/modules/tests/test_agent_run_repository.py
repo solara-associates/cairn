@@ -5,16 +5,30 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import UTC, datetime
 
 import pytest
 from cairn_kernel.errors import NotFoundError, ValidationError
 from cairn_kernel.hex import TenantId
 from cairn_kernel.tenancy import TenantContext, tenant_scope
+from cairn_kits.loop.budget import RunBudget
 from cairn_kits.loop.contract import AgentRunState, AgentStep, StepKind
 from cairn_modules.agents.runs import FakeAgentRunRepository, QueuedAgentRun
 
 TENANT_ID = "11111111-1111-1111-1111-111111111111"
 PROJECT_ID = "22222222-2222-2222-2222-222222222222"
+
+
+def _budget(**overrides: object) -> RunBudget:
+    kwargs: dict[str, object] = {
+        "max_steps": 10,
+        "max_model_calls": 10,
+        "max_wall_clock_seconds": 300,
+        "max_total_tokens": 100_000,
+        "max_cost_micro_usd": 500_000,
+    }
+    kwargs.update(overrides)
+    return RunBudget(**kwargs)  # type: ignore[arg-type]
 
 
 @pytest.fixture
@@ -40,6 +54,8 @@ def _queued(run_id: str = "run-1") -> QueuedAgentRun:
         project_id=PROJECT_ID,
         actor="alice",
         correlation_id="corr-1",
+        budget=_budget(),
+        created_at=datetime(2026, 1, 1, tzinfo=UTC),
     )
 
 
@@ -97,6 +113,8 @@ def test_claim_next_pending_is_scoped_to_its_own_tenant() -> None:
                 project_id=PROJECT_ID,
                 actor="bob",
                 correlation_id="corr-2",
+                budget=_budget(),
+                created_at=datetime(2026, 1, 1, tzinfo=UTC),
             )
         )
     with tenant_scope(

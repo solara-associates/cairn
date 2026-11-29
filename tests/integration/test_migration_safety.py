@@ -61,9 +61,11 @@ def test_rollback_is_one_step_by_default(migrated_database: str) -> None:
     migrator = Migrator(migrated_database)
     with pytest.raises(MigrationError, match="multi-step"):
         migrator.down("0005")
-    assert migrator.down("0008", allow_destructive=True) == ("0009",)
+    # 0010 (R6-16: the CANCELLED state) only replaces functions and a
+    # CHECK constraint; it is not destructive and needs no flag.
+    assert migrator.down("0009") == ("0010",)
     assert migrator.applied_versions() == (
-        "0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008",
+        "0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009",
     )
 
 
@@ -75,13 +77,16 @@ def test_rollback_allows_multiple_steps_when_requested(migrated_database: str) -
         BASELINE, allow_multiple=True, allow_destructive=True
     )
     assert reverted == (
-        "0009", "0008", "0007", "0006", "0005", "0004", "0003", "0002", "0001",
+        "0010", "0009", "0008", "0007", "0006", "0005", "0004", "0003", "0002", "0001",
     )
     assert migrator.applied_versions() == ()
 
 
 def test_destructive_rollback_requires_explicit_flag(migrated_database: str) -> None:
     migrator = Migrator(migrated_database)
+    # 0010 (R6-16) only replaces functions and a CHECK constraint; not
+    # destructive, revert it first with no flag needed.
+    assert migrator.down("0009") == ("0010",)
     # 0009 (R6-15: agent_run/agent_step), 0008 (726: transformation_run)
     # and 0007 are all destructive (each drops its own new tables on the
     # way down); revert each explicitly first so the rest of this test
@@ -103,6 +108,9 @@ def test_production_destructive_rollback_requires_recovery_reference(
 ) -> None:
     monkeypatch.setenv("CAIRN_ENVIRONMENT", "production")
     migrator = Migrator(migrated_database, operator="dba-1")
+    # 0010 is not destructive; no recovery reference needed even in
+    # production.
+    assert migrator.down("0009") == ("0010",)
     # 0009, 0008 and 0007 are all destructive; revert each explicitly
     # with its own recovery reference first so the rest of this test can
     # isolate 0006 (not destructive) and then 0005 (destructive) exactly
@@ -134,7 +142,7 @@ def test_rollback_preserves_business_data_and_records_history(
     migrator = Migrator(migrated_database, operator="alice")
     assert migrator.down(
         "0007", allow_multiple=True, allow_destructive=True
-    ) == ("0009", "0008")
+    ) == ("0010", "0009", "0008")
     with psycopg.connect(migrated_database) as connection:
         assert connection.execute("SELECT count(*) FROM tenant").fetchone() == (1,)
         assert connection.execute("SELECT count(*) FROM project").fetchone() == (1,)
@@ -182,7 +190,7 @@ def test_failed_rollback_leaves_recoverable_state(migration_database: str) -> No
 
 def test_history_records_successful_up_runs(migrated_database: str) -> None:
     history = Migrator(migrated_database).history()
-    assert [entry[2] for entry in history] == ["applied"] * 9
+    assert [entry[2] for entry in history] == ["applied"] * 10
     assert [entry[0] for entry in history] == [
         "0001",
         "0002",
@@ -193,4 +201,5 @@ def test_history_records_successful_up_runs(migrated_database: str) -> None:
         "0007",
         "0008",
         "0009",
+        "0010",
     ]
