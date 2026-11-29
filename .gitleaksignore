@@ -79,3 +79,9 @@ f90ee4edde728b7b75770524dc8d80d5580b0989:apps/api/tests/test_approval_console_ap
 # cannot reach and which only a force-push could remove. The offending
 # name is deliberately not written out here, for the same reason.
 5d147ebec38824ff5b8a17410c829b2abe4420ed:packages/kernel/src/cairn_kernel/testing/vaid.py:generic-api-key:145
+
+# 926/R6-16: not a secret -- the same fixed, non-sensitive HS256 test
+# secret apps/api/tests/test_transformations_api.py already uses
+# (and already has its own entry below), in a new test file for the
+# agent API routes.
+f8e614300e8f2878c82c2377f0ee9676b954316d:apps/api/tests/test_agents_api.py:generic-api-key:22

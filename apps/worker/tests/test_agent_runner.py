@@ -109,7 +109,9 @@ def _spec(prompt_registry: PromptRegistry, **overrides: object) -> AgentSpec:
     return AgentSpec.build(**kwargs)  # type: ignore[arg-type]
 
 
-def _enqueue(repository: FakeAgentRunRepository, run_id: str = "run-1") -> None:
+def _enqueue(
+    repository: FakeAgentRunRepository, run_id: str = "run-1", *, budget: RunBudget | None = None
+) -> None:
     repository.enqueue(
         QueuedAgentRun(
             run_id=run_id,
@@ -119,6 +121,8 @@ def _enqueue(repository: FakeAgentRunRepository, run_id: str = "run-1") -> None:
             project_id=PROJECT_ID,
             actor="alice",
             correlation_id="corr-1",
+            budget=budget if budget is not None else _budget(),
+            created_at=datetime(2026, 1, 1, tzinfo=UTC),
         )
     )
 
@@ -231,7 +235,7 @@ def test_failed_run_is_sealed_too(tmp_path: Path, _ambient_tenant_context: None)
 
 def test_budget_exceeded_run_is_sealed_too(tmp_path: Path, _ambient_tenant_context: None) -> None:
     repository = FakeAgentRunRepository()
-    _enqueue(repository)
+    _enqueue(repository, budget=_budget(max_steps=1))
     spec = _spec(_prompt_registry(tmp_path), budget=_budget(max_steps=1))
     steps = (
         AgentStep(index=0, kind=StepKind.TOOL_CALL, detail={"tool_name": "estate.read_estate"}),
@@ -253,6 +257,36 @@ def test_budget_exceeded_run_is_sealed_too(tmp_path: Path, _ambient_tenant_conte
     assert run.state is AgentRunState.BUDGET_EXCEEDED
     assert run.proposal is None
     assert envelope.outcome == "FAIL"
+
+
+def test_the_queued_runs_own_budget_overrides_the_specs_default(
+    tmp_path: Path, _ambient_tenant_context: None
+) -> None:
+    """R6-16: a start-route budget override is carried on the queued
+    run, not on the registered agent spec -- the worker must use the
+    former."""
+
+    repository = FakeAgentRunRepository()
+    _enqueue(repository, budget=_budget(max_steps=1))
+    spec = _spec(_prompt_registry(tmp_path))  # the agent's generous registered default
+    steps = (
+        AgentStep(index=0, kind=StepKind.TOOL_CALL, detail={"tool_name": "estate.read_estate"}),
+        AgentStep(index=1, kind=StepKind.TOOL_CALL, detail={"tool_name": "estate.read_estate"}),
+    )
+    loop = DeterministicAgentLoop(steps, clock=_FixedClock())
+
+    result = run_next_queued_agent_run(
+        repository=repository,
+        agent_loop=loop,
+        spec=spec,
+        tenant_id=TENANT_ID,
+        inputs={},
+        audit_sink=InMemoryAuditSink(),
+        signer=FakeEvidenceSigner(),
+    )
+    assert result is not None
+    run, _envelope = result
+    assert run.state is AgentRunState.BUDGET_EXCEEDED
 
 
 def test_tampering_with_a_recorded_step_is_detected(

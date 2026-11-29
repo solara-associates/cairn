@@ -1,5 +1,6 @@
-"""R6-15: migration 0009's own triggers actually firing for
-``agent_run``/``agent_step`` -- the transition table mirroring
+"""R6-15/R6-16: migration 0009's (and 0010's CANCELLED-state addition)
+own triggers actually firing for ``agent_run``/``agent_step`` -- the
+transition table mirroring
 ``cairn_kits.loop.contract.ALLOWED_AGENT_RUN_TRANSITIONS``, the
 proposal/state biconditional, step monotonicity, step append-only-ness,
 and a step's tenant/project matching its run.
@@ -128,6 +129,35 @@ def test_terminal_agent_run_cannot_be_modified_or_deleted(migrated_database: str
             )
         with pytest.raises(psycopg.errors.CheckViolation, match="terminal"):
             connection.execute("DELETE FROM agent_run WHERE run_id = %s", (run_id,))
+
+
+def test_agent_run_can_be_cancelled_from_pending_or_running(migrated_database: str) -> None:
+    """R6-16 (migration 0010): CANCELLED is reachable from PENDING
+    (cancelling a run no worker ever claimed) and from RUNNING, and is
+    terminal -- sealed the same way COMPLETED/FAILED/BUDGET_EXCEEDED
+    already are."""
+
+    ids = _seed_project(migrated_database)
+    with psycopg.connect(migrated_database, autocommit=True) as connection:
+        pending_run_id = _insert_run(connection, ids)
+        connection.execute(
+            "UPDATE agent_run SET state = 'CANCELLED' WHERE run_id = %s", (pending_run_id,)
+        )
+        with pytest.raises(psycopg.errors.CheckViolation, match="terminal"):
+            connection.execute(
+                "UPDATE agent_run SET terminal_reason = 'nope' WHERE run_id = %s",
+                (pending_run_id,),
+            )
+
+        running_run_id = _insert_run(connection, ids)
+        connection.execute(
+            "UPDATE agent_run SET state = 'RUNNING' WHERE run_id = %s", (running_run_id,)
+        )
+        connection.execute(
+            "UPDATE agent_run SET state = 'CANCELLED' WHERE run_id = %s", (running_run_id,)
+        )
+        with pytest.raises(psycopg.errors.CheckViolation, match="terminal"):
+            connection.execute("DELETE FROM agent_run WHERE run_id = %s", (running_run_id,))
 
 
 def test_agent_step_is_monotonic_append_only_and_scoped_to_its_run(

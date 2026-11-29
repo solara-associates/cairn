@@ -20,6 +20,7 @@ decision, not this function's.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from cairn_kernel.evidence import EvidenceEnvelope, EvidenceSigner
@@ -55,6 +56,11 @@ def run_next_queued_agent_run(
     process per agent, the same way ``cairn_worker.assessment`` is wired
     per run kind) -- it does not re-resolve a spec from a registry
     itself, which would need a registry this package does not own.
+    ``spec.budget`` is overridden with the queued run's own
+    ``QueuedAgentRun.budget`` (R6-16: a run's effective budget may be a
+    caller's downward-only override of the agent's registered default,
+    decided once at start time by ``routes_agents.py``, not re-decided
+    here).
     """
 
     claimed = repository.claim_next_pending(tenant_id=tenant_id)
@@ -62,6 +68,7 @@ def run_next_queued_agent_run(
         return None
 
     queued = repository.queued_info(claimed.run_id)
+    effective_spec = replace(spec, budget=queued.budget)
     step_recorder = PersistingStepRecorder(
         repository=repository,
         audit_sink=audit_sink,
@@ -80,7 +87,7 @@ def run_next_queued_agent_run(
         project_id=queued.project_id,
     )
 
-    terminal_run = agent_loop.run(spec, inputs, context=context)
+    terminal_run = agent_loop.run(effective_spec, inputs, context=context)
     repository.complete(terminal_run)
 
     envelope = build_agent_run_evidence_package(

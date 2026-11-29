@@ -97,16 +97,27 @@ class AgentRunState(str, Enum):
     COMPLETED = "COMPLETED"
     FAILED = "FAILED"
     BUDGET_EXCEEDED = "BUDGET_EXCEEDED"
+    #: R6-16 (design §8.1's ``:cancel`` route). A caller-initiated
+    #: terminal state, distinct from ``FAILED``/``BUDGET_EXCEEDED``
+    #: (which the loop itself reaches) -- carries no proposal, same
+    #: biconditional as every other non-``COMPLETED`` terminal state.
+    CANCELLED = "CANCELLED"
 
 
 ALLOWED_AGENT_RUN_TRANSITIONS: dict[AgentRunState, frozenset[AgentRunState]] = {
-    AgentRunState.PENDING: frozenset({AgentRunState.RUNNING}),
+    AgentRunState.PENDING: frozenset({AgentRunState.RUNNING, AgentRunState.CANCELLED}),
     AgentRunState.RUNNING: frozenset(
-        {AgentRunState.COMPLETED, AgentRunState.FAILED, AgentRunState.BUDGET_EXCEEDED}
+        {
+            AgentRunState.COMPLETED,
+            AgentRunState.FAILED,
+            AgentRunState.BUDGET_EXCEEDED,
+            AgentRunState.CANCELLED,
+        }
     ),
     AgentRunState.COMPLETED: frozenset(),
     AgentRunState.FAILED: frozenset(),
     AgentRunState.BUDGET_EXCEEDED: frozenset(),
+    AgentRunState.CANCELLED: frozenset(),
 }
 
 

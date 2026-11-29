@@ -23,6 +23,7 @@ def test_default_migrations_are_the_tenancy_baseline() -> None:
         "0007",
         "0008",
         "0009",
+        "0010",
     ]
     assert [migration.name for migration in migrations] == [
         "tenancy_baseline",
@@ -34,6 +35,7 @@ def test_default_migrations_are_the_tenancy_baseline() -> None:
         "mapping_release",
         "transformation_run",
         "agent_run",
+        "agent_run_cancelled",
     ]
 
 
