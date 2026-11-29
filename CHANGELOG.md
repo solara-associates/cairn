@@ -6,6 +6,11 @@ This project follows the pre-1.0 versioning scheme in `docs/release-process.md`:
 
 ## [Unreleased]
 
+Nothing yet beyond what is drafted below as `[0.6.0]`, which is itself
+not tagged -- see `docs/release-process.md`; only Allan tags a release.
+
+## [0.6.0] - 2026-11-29
+
 ### Added
 
 - **The integration-boundary proof now asserts what is true (ADR-020).** The contract test under `tests/contract/` is renamed `test_integration_boundaries.py` -- its old name asserted a claim that stopped being true, and, because that name contained the very string the test forbids repo-wide, no other file could cite it in prose without failing it. It now proves three groups of claims instead of one: the commercial policy substrate is **absent** (the original three scans, unchanged in substance); **VAID is present and confined to core** (one package imports the library, one manifest declares it with an upper bound, and it really is imported, so confinement cannot pass by VAID having disappeared); and that substrate **could only ever attach behind the port** -- the port exists with ADR-020 §4's four concerns, the only implementations of its shape in the shipped tree are the port and the kernel's no-op default (detected *structurally*, so an adapter cannot land under another name unnoticed), the port's module imports nothing but `cairn_kernel` and the standard library, and no kernel flow depends on it.
@@ -41,6 +46,16 @@ This project follows the pre-1.0 versioning scheme in `docs/release-process.md`:
 - **A2A cards for the three launch agents (R6-18).** Each publishes `propose_only: true`, its output schema name, budget, required role and approval endpoint, built only from a real `AgentSpec` and failing closed if no approval endpoint is registered for it. The seven per-server cards are unchanged.
 
 **CAIRN is agentic against deterministic and fake adapters only.** Every agent, budget, prompt, persistence and console path above is real code with real tests -- but `FakeModelAdapter` is still the only `ModelPort` any test calls, `DeterministicAgentLoop` is what every agent test actually runs against, and no module in this repository has ever made a real call to Vertex AI or any other model provider. The one thing that would prove the ADK adapter against a real provider -- R6-20's live smoke test -- has not been built, and requires GCP operator actions (`docs/specs/r6-operator-actions.md`) that are explicitly out of scope for this open-source project: CAIRN depends on no Solara-owned cloud project and no Solara-paid model call. R6-20 is documentation only here -- how a user deploys CAIRN against their own GCP project -- never an action this repository or its CI takes. Until a user runs that smoke test themselves, "agentic" means exactly what is tested: a real framework, real budgets, real persistence and a real API/console, proven against a fake model.
+
+### Hygiene
+
+- **Launch-readiness pass (s928).** `README.md` and `SECURITY.md` named R6 and its real status for the first time (both had been last updated for `v0.5.0` and said nothing about R6, an omission rather than a false claim, but stale against `main`); the OSS rule is now stated plainly in `README.md` (CAIRN never calls Solara-owned cloud infrastructure; bring your own cloud project and model credentials). `docs/third-party-licenses.md` gained the three direct Python dependencies R6 added and this file had never listed (`google-adk`, `google-genai`, `vaid-mint`, all Apache-2.0). A full-history secrets scan (`gitleaks detect --log-opts="--all"`) and a repo-wide and full-history search for `Searce`, `Temenos` and known prior-work codenames both came back clean.
+
+### Known limitations (carried forward, unchanged)
+
+- Everything named in the `[Unreleased]`/R6 section above under "CAIRN is agentic against deterministic and fake adapters only" still holds: no Postgres-backed `AgentRunRepository`, no composition root wiring a real `AgentSpec` catalogue, no link from a completed run to the artefact its proposal becomes, and no real-model proof of the ADK adapter.
+- `ADR-019` §7's own "Honesty until it lands" text still reads "This ADR is `Proposed`, not `Accepted`", which disagrees with the ADR's own `Status: Accepted` header -- flagged in `~/solara/reports/s928/REPORT-s928.md` for Allan's decision, not resolved here.
+- R4's real-cloud proofs and a Postgres-backed agent run repository remain the two largest gaps before a genuinely agentic, real-cloud release.
 
 ## [0.5.0] - 2026-11-24
 
