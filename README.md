@@ -4,7 +4,9 @@ CAIRN is an open-source cloud modernization platform. It assesses an estate, app
 
 It is for platform and cloud engineering teams running a migration or modernization programme, and for consultancies building that capability for clients, who want each stage to produce auditable evidence rather than slide decks and one-off scripts.
 
-> **Status (v0.5.0):** R0 to R3 and R5 are complete. R4 (govern) is partially built. Every cloud-provider adapter has been exercised only against deterministic fakes or one synthetic estate; the clean-room transformation engine and the rest of the system are real, tested code, just never pointed at a customer's actual cloud account. **No code in this repository has executed a write against a real cloud account.** Do not point it at a production environment.
+> **Status:** the last tagged release is v0.5.0 (R0 to R3 and R5 complete, R4/govern partially built). `main` also has R6 (agents) merged but not yet tagged: a real, tested plan-act-observe agent loop with budgets, persistence, an API and a console, run only against a deterministic fake model -- no module in this repository has ever made a real call to Vertex AI or any other model provider. Every cloud-provider adapter has been exercised only against deterministic fakes or one synthetic estate. **No code in this repository has executed a write against a real cloud account.** Do not point it at a production environment. See [CHANGELOG.md](CHANGELOG.md) for exactly what is in `main` versus what shipped in v0.5.0.
+
+**The OSS rule:** CAIRN is a project you run against your own infrastructure. You bring your own cloud project and your own model provider credentials (Vertex AI, or whatever `ModelPort` adapter you configure); CAIRN itself never calls any Solara-owned cloud project, Solara-paid model, or other Solara-operated service. Nothing in this repository's code or CI depends on Solara infrastructure to run.
 
 ## What CAIRN does
 
@@ -16,6 +18,7 @@ It is for platform and cloud engineering teams running a migration or modernizat
 | **Modernize** (R3) | Clean-room transformation of Terraform and Python, with diff review and static validation | Complete |
 | **Govern** (R4) | Risk-tier policy engine, approval console, execution contract, Terraform plan orchestration, rollback and compensation engine | Partial: built and tested against a fake adapter; real-cloud proofs not started |
 | **Operate** (R5) | FinOps, LLMOps, MLOps, resilience and sovereignty loops, MCP and A2A surfaces, a first vertical pack (UK public sector) | Complete against fake adapters and a synthetic estate |
+| **Agents** (R6, on `main`, not yet tagged) | Bounded plan-act-observe agent loop, budgets, persistence, API and console for three launch agents, all propose-only (ADR-019) | Complete against a deterministic fake model; no real model provider has ever been called |
 
 CAIRN is read-only or workspace-only against customer environments through R3, with no write or execute credential ever requested or stored. Two production-capable provider adapters exist for GCP: a real read-only inventory adapter (R1), tested only against a fake HTTP client and never pointed at a real account, and a write/execute adapter (R4), structure only with no cloud SDK import or network call anywhere in its own code path, deliberately unreachable through the execution gate until a real project, IAM bindings and approvals are in place.
 
@@ -144,7 +147,8 @@ make conformance # conformance rule set
 | **R3** | Clean-room transformation engine (Terraform and Python first) | Complete |
 | **R4** | Execution gate and governed customer-environment writes | Partial: policy, approvals, plan orchestration and rollback built against a fake adapter; real-cloud read, write and rollback proofs need a real GCP project and have not started |
 | **R5** | Operate loops, MCP/A2A surfaces, vertical packs | Complete against fake adapters and a synthetic estate |
-| **Next** | Real-cloud R4 proofs on GCP, then AWS and Azure adapters | Planned |
+| **R6** | Agentic assessment and modernization: bounded plan-act-observe loop, budgets, persistence, API, console (ADR-019) | Complete against a deterministic fake model; merged to `main`, not yet tagged |
+| **Next** | Real-cloud R4 proofs on GCP, then AWS and Azure adapters; a real-model proof of the R6 agent loop | Planned |
 
 ## Documents
 
@@ -152,7 +156,7 @@ make conformance # conformance rule set
 |---|---|
 | [Technical implementation specification](CAIRN-TECHNICAL-IMPLEMENTATION-SPEC.md) | Contracts, schemas, deployment and backlog |
 | [Architecture patterns](CLOUD-ARCHITECTURE-PATTERNS.md) | Design patterns; nothing is reused as code |
-| [Architecture decision records](docs/adr/README.md) | ADR-001 to ADR-018 |
+| [Architecture decision records](docs/adr/README.md) | ADR-001 to ADR-020 |
 | [Reference register](docs/specs/reference-register.md) | Clean-room evidence log |
 | [Identity and sign-in](docs/identity.md) | OIDC, local dex, bring your own IdP |
 | [Third-party licences](docs/third-party-licenses.md) | Dependency licences |
