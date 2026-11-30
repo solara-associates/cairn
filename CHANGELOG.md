@@ -54,7 +54,6 @@ not tagged -- see `docs/release-process.md`; only Allan tags a release.
 ### Known limitations (carried forward, unchanged)
 
 - Everything named in the `[Unreleased]`/R6 section above under "CAIRN is agentic against deterministic and fake adapters only" still holds: no Postgres-backed `AgentRunRepository`, no composition root wiring a real `AgentSpec` catalogue, no link from a completed run to the artefact its proposal becomes, and no real-model proof of the ADK adapter.
-- `ADR-019` §7's own "Honesty until it lands" text still reads "This ADR is `Proposed`, not `Accepted`", which disagrees with the ADR's own `Status: Accepted` header -- flagged in `~/solara/reports/s928/REPORT-s928.md` for Allan's decision, not resolved here.
 - R4's real-cloud proofs and a Postgres-backed agent run repository remain the two largest gaps before a genuinely agentic, real-cloud release.
 
 ## [0.5.0] - 2026-11-24
