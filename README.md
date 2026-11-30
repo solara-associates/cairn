@@ -2,6 +2,8 @@
 
 CAIRN is an open-source cloud modernization platform. It assesses an estate, applies 6R dispositions, designs a target architecture, modernizes code and infrastructure, and records every governed step as signed, verifiable evidence.
 
+![CAIRN v0.6.0 architecture](docs/images/cairn-architecture.png)
+
 It is for platform and cloud engineering teams running a migration or modernization programme, and for consultancies building that capability for clients, who want each stage to produce auditable evidence rather than slide decks and one-off scripts.
 
 > **Status:** the last tagged release is v0.5.0 (R0 to R3 and R5 complete, R4/govern partially built). `main` also has R6 (agents) merged but not yet tagged: a real, tested plan-act-observe agent loop with budgets, persistence, an API and a console, run only against a deterministic fake model -- no module in this repository has ever made a real call to Vertex AI or any other model provider. Every cloud-provider adapter has been exercised only against deterministic fakes or one synthetic estate. **No code in this repository has executed a write against a real cloud account.** Do not point it at a production environment. See [CHANGELOG.md](CHANGELOG.md) for exactly what is in `main` versus what shipped in v0.5.0.
