@@ -9,7 +9,7 @@ This project follows the pre-1.0 versioning scheme in `docs/release-process.md`:
 Nothing yet beyond what is drafted below as `[0.6.0]`, which is itself
 not tagged -- see `docs/release-process.md`; only Allan tags a release.
 
-## [0.6.0] - 2026-11-29
+## [0.6.0] - 2026-11-30
 
 ### Added
 
@@ -45,7 +45,7 @@ not tagged -- see `docs/release-process.md`; only Allan tags a release.
 
 - **A2A cards for the three launch agents (R6-18).** Each publishes `propose_only: true`, its output schema name, budget, required role and approval endpoint, built only from a real `AgentSpec` and failing closed if no approval endpoint is registered for it. The seven per-server cards are unchanged.
 
-**CAIRN is agentic against deterministic and fake adapters only.** Every agent, budget, prompt, persistence and console path above is real code with real tests -- but `FakeModelAdapter` is still the only `ModelPort` any test calls, `DeterministicAgentLoop` is what every agent test actually runs against, and no module in this repository has ever made a real call to Vertex AI or any other model provider. The one thing that would prove the ADK adapter against a real provider -- R6-20's live smoke test -- has not been built, and requires GCP operator actions (`docs/specs/r6-operator-actions.md`) that are explicitly out of scope for this open-source project: CAIRN depends on no Solara-owned cloud project and no Solara-paid model call. R6-20 is documentation only here -- how a user deploys CAIRN against their own GCP project -- never an action this repository or its CI takes. Until a user runs that smoke test themselves, "agentic" means exactly what is tested: a real framework, real budgets, real persistence and a real API/console, proven against a fake model.
+**CAIRN is agentic against deterministic and fake adapters only.** Every agent, budget, prompt, persistence and console path above is real code with real tests -- but `FakeModelAdapter` is still the only `ModelPort` any test calls, `DeterministicAgentLoop` is what every agent test actually runs against, and no module in this repository has ever made a real call to Vertex AI or any other model provider. The one thing that would prove the ADK adapter against a real provider -- R6-20's live smoke test (`tests/live/test_live_agent_smoke.py`) -- is now written, and has not been run here. It is opt-in three times over and never runs in CI: it is skipped unless `CAIRN_LIVE_MODEL_TEST=1` and all three Vertex settings are set, it is marked `live_model` and deselected by the root `pyproject.toml`'s own `addopts`, and `tests/conformance/test_live_model_test_never_runs_in_ci.py` asserts independently that the CI workflow neither sets that variable nor selects that marker. Running it requires GCP operator actions (`docs/specs/r6-operator-actions.md`) that are explicitly out of scope for this open-source project: CAIRN depends on no Solara-owned cloud project and no Solara-paid model call. Whether that test is ever executed is a user's decision, against their own GCP project (`docs/runbooks/vertex-live-smoke-test.md`) -- never an action this repository or its CI takes. Until a user runs that smoke test themselves, "agentic" means exactly what is tested: a real framework, real budgets, real persistence and a real API/console, proven against a fake model.
 
 ### Hygiene
 
