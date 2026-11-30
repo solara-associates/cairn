@@ -49,7 +49,7 @@ not tagged -- see `docs/release-process.md`; only Allan tags a release.
 
 ### Hygiene
 
-- **Launch-readiness pass (s928).** `README.md` and `SECURITY.md` named R6 and its real status for the first time (both had been last updated for `v0.5.0` and said nothing about R6, an omission rather than a false claim, but stale against `main`); the OSS rule is now stated plainly in `README.md` (CAIRN never calls Solara-owned cloud infrastructure; bring your own cloud project and model credentials). `docs/third-party-licenses.md` gained the three direct Python dependencies R6 added and this file had never listed (`google-adk`, `google-genai`, `vaid-mint`, all Apache-2.0). A full-history secrets scan (`gitleaks detect --log-opts="--all"`) and a repo-wide and full-history search for `Searce`, `Temenos` and known prior-work codenames both came back clean.
+- **Launch-readiness pass (s928).** `README.md` and `SECURITY.md` named R6 and its real status for the first time (both had been last updated for `v0.5.0` and said nothing about R6, an omission rather than a false claim, but stale against `main`); the OSS rule is now stated plainly in `README.md` (CAIRN never calls Solara-owned cloud infrastructure; bring your own cloud project and model credentials). `docs/third-party-licenses.md` gained the three direct Python dependencies R6 added and this file had never listed (`google-adk`, `google-genai`, `vaid-mint`, all Apache-2.0). A full-history secrets scan (`gitleaks detect --log-opts="--all"`) and a repo-wide and full-history search for prior-engagement company names and known prior-work codenames both came back clean.
 
 ### Known limitations (carried forward, unchanged)
 
