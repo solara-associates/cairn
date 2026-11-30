@@ -1,8 +1,8 @@
 # Live Vertex AI Gemini smoke test (bring your own GCP project)
 
 Status: R6-20, rewritten under the 926 OSS rule -- CAIRN depends on no
-Solara-owned cloud project and no Solara-paid model call. This unit is
-**documentation only**: it does not add a test file to this repository,
+Solara-owned cloud project and no Solara-paid model call. This document is
+**documentation only**: the one-call walkthrough below adds no test file,
 does not run in CI, and is never executed by Solara against
 `solara-cairn-dev` or any other Solara account. It is the exact
 walkthrough a CAIRN user follows against **their own** GCP project, once,
@@ -11,6 +11,11 @@ by hand, to prove `cairn_adapters.model.vertex_gemini.VertexGeminiAdapter`
 thing every other test in this repository cannot prove, because every
 other test runs against `FakeModelAdapter`/`DeterministicAgentLoop` by
 design (see `CHANGELOG.md`'s R6 entry).
+
+R6-20 does also ship an automated end-to-end version of this proof,
+`tests/live/test_live_agent_smoke.py`, which is opt-in, marked
+`live_model`, deselected by the root `pyproject.toml`'s own `addopts`,
+and likewise never run in CI or by Solara.
 
 ## What this proves, and what it does not
 
