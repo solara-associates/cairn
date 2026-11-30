@@ -180,3 +180,57 @@ ADR-019 §2, not something this repository does for you). It is the one
 call that proves the adapter itself talks to a real endpoint; everything
 above that call is still proven only against `FakeModelAdapter` and
 `DeterministicAgentLoop`, as `CHANGELOG.md`'s own R6 entry says plainly.
+
+## The agent-level smoke test (one real launch agent, end to end)
+
+The call above proves the adapter. It does not prove the agent: the
+real `AgentLoopPort` implementation (`cairn_adapters.agent_adk.
+AdkAgentLoop`), the real `ModelGateway` policy chain (deny-list, rate
+limit, circuit breaker, run budget, schema validation, cost accounting)
+and the real MCP tool servers, all driving one real launch agent
+(`assessment-explainer`, design §3.1 -- the only one of the three whose
+whole toolset is `READ`, so a live run here can never reach a tool that
+writes anything). Unlike the raw adapter call above, **this test is
+committed to the repository** --
+`tests/live/test_live_agent_smoke.py` -- because it needs the real
+agent spec, the real prompts and the real MCP servers this repository
+already ships, not a copy pasted into your own checkout.
+
+It is still opt-in, three times over, and never runs in CI: it is
+skipped unless `CAIRN_LIVE_MODEL_TEST=1` **and** the same three Vertex
+settings as above are set; it is marked `@pytest.mark.live_model`,
+which `pyproject.toml`'s own `addopts` deselects from every bare
+`uv run pytest` run (the only form CI ever runs); and
+`tests/conformance/test_live_model_test_never_runs_in_ci.py` asserts,
+independently, that no CI job ever sets `CAIRN_LIVE_MODEL_TEST` or
+overrides that marker selection.
+
+Confirm the default run still collects a non-empty suite and does
+**not** select it:
+
+```
+uv run pytest -q
+```
+
+Then, with ADC authenticated to your own project (step 2 above) and the
+three settings exported (step 5 above), run the one command:
+
+```
+CAIRN_LIVE_MODEL_TEST=1 uv run pytest tests/live/test_live_agent_smoke.py -m live_model -q -s
+```
+
+A pass means: one real agent run drove end to end through
+`AdkAgentLoop` and `VertexGeminiAdapter`, via `ModelGateway` as every
+other model call in this codebase goes; the run ended `COMPLETED` or
+`BUDGET_EXCEEDED` (both are a clean stop -- a tight, deliberately small
+budget is what keeps the cost of running this low, not a measurement of
+the agent's real needs); a `COMPLETED` run's proposal validated against
+the agent's own output schema; every model call it made was logged by
+the real `ModelGateway` with a real, non-zero cost; and nothing was
+executed, approved, or written anywhere outside this test's own
+in-memory fixture. The test prints a short summary (model used, calls
+made, tokens in/out, run state, proposal valid yes/no) and nothing of
+the prompt or response bodies themselves.
+
+Set a billing budget alert on your own GCP project first, same as
+above -- this makes a handful of real calls, not one.

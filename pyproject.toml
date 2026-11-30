@@ -42,6 +42,16 @@ testpaths = [
     "apps/worker/tests",
     "apps/mcp-gateway/tests",
 ]
+# R6-20: `live_model` makes one real call to a configured model provider
+# (tests/live/test_live_agent_smoke.py) -- opt-in only, and deselected by
+# default here so a bare `uv run pytest`, which is all CI ever runs, never
+# selects it even if its own env vars leaked into a CI job by accident.
+# tests/conformance/test_live_model_test_never_runs_in_ci.py asserts CI
+# does not override this.
+markers = [
+    "live_model: makes one real call to a configured model provider; never runs in CI",
+]
+addopts = "--strict-markers -m 'not live_model'"
 
 [tool.ruff]
 target-version = "py312"
