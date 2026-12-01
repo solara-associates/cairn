@@ -408,3 +408,27 @@ def test_both_loop_implementations_produce_the_same_run_shape(tmp_path: Path) ->
     # identical content apart from the run id, so the sealed hash of one
     # is the sealed hash of the other once the ids match.
     assert deterministic_run.content_hash != adk_run.content_hash  # type: ignore[attr-defined]
+
+
+def test_build_agent_turn_expectation_constrains_kind_tools_and_proposal_schema() -> None:
+    from cairn_adapters.agent_adk.translation import build_agent_turn_expectation
+
+    expectation = build_agent_turn_expectation(
+        allowed_tools=("estate.list_workloads", "assessment.get_results"),
+        proposal_schema={
+            "type": "object",
+            "required": ["items"],
+            "properties": {"items": {"type": "array"}},
+        },
+    )
+
+    props = expectation.schema["properties"]
+    assert props["kind"] == {"type": "string", "enum": ["tool_call", "final"]}
+    assert props["tool_name"] == {
+        "type": "string",
+        "enum": ["estate.list_workloads", "assessment.get_results"],
+    }
+    assert props["proposal"]["properties"]["items"] == {
+        "type": "array",
+        "items": {"type": "object"},
+    }

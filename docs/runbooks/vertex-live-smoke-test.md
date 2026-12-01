@@ -58,13 +58,14 @@ line.
    docstring for why).
 
 4. Pick an exact Gemini model id with a registered price rate in
-   `vertex_gemini.py`'s `_KNOWN_PRICE_RATES` (at the time this was
-   written: `gemini-2.5-pro-002`, `gemini-2.5-flash-002`) -- an
-   unregistered model id fails closed in `price_rate_for_model` rather
-   than being silently priced at zero. Reverify these rates against
-   Vertex AI's current public price list before trusting the cost
-   figure this smoke test reports; they are a point-in-time read, not
-   a live lookup.
+   `vertex_gemini.py`'s `_KNOWN_PRICE_RATES` (for example,
+   `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-2.5-flash`, or
+   `gemini-2.5-pro`; note that older `-002` IDs return `404 NOT_FOUND`
+   on Vertex AI in `europe-west2`) -- an unregistered model id fails
+   closed in `price_rate_for_model` rather than being silently priced
+   at zero. Reverify these rates against Vertex AI's current public
+   price list before trusting the cost figure this smoke test reports;
+   they are a point-in-time read, not a live lookup.
 
 5. Set the three non-secret settings the adapter validates at
    construction (A5.13 -- a missing one fails at startup, never three
@@ -234,3 +235,31 @@ the prompt or response bodies themselves.
 
 Set a billing budget alert on your own GCP project first, same as
 above -- this makes a handful of real calls, not one.
+
+## Recorded live runs
+
+| Date (UTC) | Agent | Model | Region | Outcome | Calls | Tokens (in/out) | Cost (micro-USD) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-01 | `assessment-explainer` | `gemini-3.5-flash` | `europe-west2` | `PASSED` (`COMPLETED`, proposal valid: `yes`) | 2 | 2,345 / 439 | 7,469 |
+
+### Reproducing the 2026-12-01 run
+
+```bash
+# 1. Enable Vertex AI on your own GCP project (with a billing budget alert set)
+gcloud services enable aiplatform.googleapis.com --project=<your-project-id>
+
+# 2. Authenticate Application Default Credentials
+gcloud auth application-default login
+gcloud auth application-default set-quota-project <your-project-id>
+
+# 3. Install dependencies and confirm the default suite excludes live_model
+uv sync --all-packages --dev
+uv run pytest tests/conformance/test_live_model_test_never_runs_in_ci.py -q
+
+# 4. Run the opt-in live agent smoke test
+CAIRN_LIVE_MODEL_TEST=1 \
+CAIRN_VERTEX_PROJECT=<your-project-id> \
+CAIRN_VERTEX_LOCATION=europe-west2 \
+CAIRN_GEMINI_MODEL=gemini-3.5-flash \
+uv run pytest tests/live/test_live_agent_smoke.py -m live_model -q -s
+```

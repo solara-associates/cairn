@@ -245,6 +245,26 @@ def test_price_rate_for_unknown_model_fails_closed() -> None:
         default_price_table().rate_for(PROVIDER, "gemini-unreleased-model")
 
 
+@pytest.mark.parametrize(
+    "model_id",
+    ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-pro"],
+)
+def test_known_price_rates_include_active_vertex_models(model_id: str) -> None:
+    rate = price_rate_for_model(model_id)
+    assert rate.input_micro_usd_per_1k_tokens > 0
+    assert rate.output_micro_usd_per_1k_tokens > 0
+
+
+def test_build_config_disables_thinking_budget_to_prevent_json_truncation() -> None:
+    client = _StubClient(response=_StubResponse())
+    adapter = VertexGeminiAdapter(_settings(), client=client)
+
+    adapter.generate(_request())
+
+    [call] = client.models.calls
+    assert call["config"]["thinking_config"] == {"thinking_budget": 0}
+
+
 def test_adapter_module_contains_no_api_key_or_credential_literal() -> None:
     """A7.secrets, at the code level rather than the docstring that
     explains it: no call anywhere in this module passes an ``api_key``

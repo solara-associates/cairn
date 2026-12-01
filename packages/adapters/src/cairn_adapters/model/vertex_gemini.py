@@ -68,6 +68,22 @@ _KNOWN_PRICE_RATES: dict[str, ModelPriceRate] = {
         input_micro_usd_per_1k_tokens=150,
         output_micro_usd_per_1k_tokens=600,
     ),
+    "gemini-2.5-pro": ModelPriceRate(
+        input_micro_usd_per_1k_tokens=1_250,
+        output_micro_usd_per_1k_tokens=10_000,
+    ),
+    "gemini-2.5-flash": ModelPriceRate(
+        input_micro_usd_per_1k_tokens=300,
+        output_micro_usd_per_1k_tokens=2_500,
+    ),
+    "gemini-3.5-flash-lite": ModelPriceRate(
+        input_micro_usd_per_1k_tokens=300,
+        output_micro_usd_per_1k_tokens=2_500,
+    ),
+    "gemini-3.5-flash": ModelPriceRate(
+        input_micro_usd_per_1k_tokens=1_500,
+        output_micro_usd_per_1k_tokens=9_000,
+    ),
 }
 
 
@@ -189,6 +205,7 @@ class VertexGeminiAdapter(ModelPort):
             "response_mime_type": "application/json",
             "response_schema": dict(request.structured_output.schema),
             "max_output_tokens": request.safety.max_output_tokens,
+            "thinking_config": {"thinking_budget": 0},
             "safety_settings": [
                 {"category": category, "threshold": "BLOCK_LOW_AND_ABOVE"}
                 for category in request.safety.disallowed_categories
