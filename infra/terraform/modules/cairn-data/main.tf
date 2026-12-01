@@ -94,6 +94,11 @@ resource "google_sql_database_instance" "cairn" {
       name  = "cloudsql.enable_pgaudit"
       value = "on"
     }
+
+    database_flags {
+      name  = "log_error_verbosity"
+      value = "default"
+    }
   }
 
   deletion_protection = true
