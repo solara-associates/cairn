@@ -46,6 +46,8 @@ from cairn_modules.sovereignty import UK_ALLOWED_REGIONS
 ENV_PROJECT = "CAIRN_VERTEX_PROJECT"
 ENV_LOCATION = "CAIRN_VERTEX_LOCATION"
 ENV_MODEL = "CAIRN_GEMINI_MODEL"
+ENV_THINKING_BUDGET = "CAIRN_GEMINI_THINKING_BUDGET"
+DEFAULT_THINKING_BUDGET = 0
 
 PROVIDER = "vertex"
 
@@ -128,6 +130,7 @@ class VertexGeminiSettings:
     project: str
     location: str
     model: str
+    thinking_budget: int = DEFAULT_THINKING_BUDGET
 
     def __post_init__(self) -> None:
         if not self.project.strip():
@@ -143,13 +146,22 @@ class VertexGeminiSettings:
             )
         if not self.model.strip():
             raise ConfigurationError(f"{ENV_MODEL} is required to construct VertexGeminiSettings")
+        if (
+            isinstance(self.thinking_budget, bool)
+            or not isinstance(self.thinking_budget, int)
+            or self.thinking_budget < 0
+        ):
+            raise ConfigurationError(
+                f"{ENV_THINKING_BUDGET} must be a non-negative integer, got {self.thinking_budget!r}"
+            )
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> VertexGeminiSettings:
-        """Read the three settings from the environment (or the given
-        mapping, for tests) and validate them immediately. Raises
-        ``ConfigurationError`` naming every missing value if one or more
-        of the three is absent -- a startup failure, not a lazy one.
+        """Read the settings from the environment (or the given mapping, for
+        tests) and validate them immediately. Raises ``ConfigurationError``
+        naming every missing value if one or more required settings are
+        absent, or if the optional ``CAIRN_GEMINI_THINKING_BUDGET`` is not a
+        non-negative integer -- a startup failure, not a lazy one.
         """
 
         source = env if env is not None else os.environ
@@ -159,10 +171,21 @@ class VertexGeminiSettings:
                 "Vertex Gemini adapter selected but missing required settings: "
                 + ", ".join(sorted(missing))
             )
+        raw_budget = source.get(ENV_THINKING_BUDGET)
+        if raw_budget is None or not raw_budget.strip():
+            thinking_budget = DEFAULT_THINKING_BUDGET
+        else:
+            try:
+                thinking_budget = int(raw_budget.strip())
+            except ValueError:
+                raise ConfigurationError(
+                    f"{ENV_THINKING_BUDGET}={raw_budget!r} must be a non-negative integer"
+                ) from None
         return cls(
             project=source[ENV_PROJECT],
             location=source[ENV_LOCATION],
             model=source[ENV_MODEL],
+            thinking_budget=thinking_budget,
         )
 
 
@@ -205,7 +228,7 @@ class VertexGeminiAdapter(ModelPort):
             "response_mime_type": "application/json",
             "response_schema": dict(request.structured_output.schema),
             "max_output_tokens": request.safety.max_output_tokens,
-            "thinking_config": {"thinking_budget": 0},
+            "thinking_config": {"thinking_budget": self._settings.thinking_budget},
             "safety_settings": [
                 {"category": category, "threshold": "BLOCK_LOW_AND_ABOVE"}
                 for category in request.safety.disallowed_categories
@@ -282,9 +305,11 @@ def _translate_safety(response: Any) -> SafetyMetadata:
 
 
 __all__ = [
+    "DEFAULT_THINKING_BUDGET",
     "ENV_LOCATION",
     "ENV_MODEL",
     "ENV_PROJECT",
+    "ENV_THINKING_BUDGET",
     "PROVIDER",
     "VertexGeminiAdapter",
     "VertexGeminiSettings",
