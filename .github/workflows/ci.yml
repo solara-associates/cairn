@@ -160,6 +160,7 @@ jobs:
       - name: Install cosign
         uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
       - name: Sign SBOMs (keyless, GitHub OIDC)
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         run: |
           for f in python-sbom.cdx.json rust-sbom.cdx.json; do
             cosign sign-blob --yes \
@@ -292,7 +293,7 @@ jobs:
         if: steps.build.outcome == 'success'
         uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
       - name: Sign image SBOM (keyless, GitHub OIDC)
-        if: steps.build.outcome == 'success'
+        if: steps.build.outcome == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         run: |
           f="image-${{ matrix.app }}-sbom.cdx.json"
           cosign sign-blob --yes \
