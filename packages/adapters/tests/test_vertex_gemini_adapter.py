@@ -245,6 +245,44 @@ def test_price_rate_for_unknown_model_fails_closed() -> None:
         default_price_table().rate_for(PROVIDER, "gemini-unreleased-model")
 
 
+@pytest.mark.parametrize(
+    "model_id",
+    ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-pro"],
+)
+def test_known_price_rates_include_active_vertex_models(model_id: str) -> None:
+    rate = price_rate_for_model(model_id)
+    assert rate.input_micro_usd_per_1k_tokens > 0
+    assert rate.output_micro_usd_per_1k_tokens > 0
+
+
+def test_build_config_defaults_thinking_budget_to_zero() -> None:
+    client = _StubClient(response=_StubResponse())
+    adapter = VertexGeminiAdapter(_settings(), client=client)
+
+    adapter.generate(_request())
+
+    [call] = client.models.calls
+    assert call["config"]["thinking_config"] == {"thinking_budget": 0}
+
+
+def test_thinking_budget_is_configurable_via_env_and_validates() -> None:
+    from cairn_adapters.model.vertex_gemini import ENV_THINKING_BUDGET
+
+    settings = VertexGeminiSettings.from_env({**ENV, ENV_THINKING_BUDGET: "512"})
+    assert settings.thinking_budget == 512
+
+    client = _StubClient(response=_StubResponse())
+    adapter = VertexGeminiAdapter(settings, client=client)
+    adapter.generate(_request())
+    [call] = client.models.calls
+    assert call["config"]["thinking_config"] == {"thinking_budget": 512}
+
+    with pytest.raises(ConfigurationError):
+        VertexGeminiSettings.from_env({**ENV, ENV_THINKING_BUDGET: "-1"})
+    with pytest.raises(ConfigurationError):
+        VertexGeminiSettings.from_env({**ENV, ENV_THINKING_BUDGET: "invalid"})
+
+
 def test_adapter_module_contains_no_api_key_or_credential_literal() -> None:
     """A7.secrets, at the code level rather than the docstring that
     explains it: no call anywhere in this module passes an ``api_key``

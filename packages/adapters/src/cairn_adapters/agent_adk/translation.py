@@ -45,12 +45,15 @@ identical place.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from cairn_kernel.errors import ProviderUnavailableError, ValidationError
 from cairn_kernel.model.ports import StructuredOutputExpectation
 
 AGENT_TURN_SCHEMA_NAME = "agent_turn.v1"
+
+TURN_KIND_TOOL_CALL = "tool_call"
+TURN_KIND_FINAL = "final"
 
 AGENT_TURN_EXPECTATION = StructuredOutputExpectation(
     schema_name=AGENT_TURN_SCHEMA_NAME,
@@ -58,7 +61,7 @@ AGENT_TURN_EXPECTATION = StructuredOutputExpectation(
         "type": "object",
         "required": ["kind"],
         "properties": {
-            "kind": {"type": "string"},
+            "kind": {"type": "string", "enum": [TURN_KIND_TOOL_CALL, TURN_KIND_FINAL]},
             "tool_name": {"type": "string"},
             "tool_arguments": {"type": "object"},
             "text": {"type": "string"},
@@ -67,8 +70,58 @@ AGENT_TURN_EXPECTATION = StructuredOutputExpectation(
     },
 )
 
-TURN_KIND_TOOL_CALL = "tool_call"
-TURN_KIND_FINAL = "final"
+
+def _normalize_schema_for_provider(schema: Mapping[str, object]) -> dict[str, object]:
+    """Ensure nested JSON Schema nodes satisfy provider structured-output rules
+    (e.g., Vertex AI requires ``items`` on every ``type: array`` property)."""
+
+    normalized: dict[str, object] = {}
+    for key, value in schema.items():
+        if isinstance(value, Mapping):
+            normalized[key] = _normalize_schema_for_provider(value)
+        elif isinstance(value, list):
+            normalized[key] = [
+                _normalize_schema_for_provider(item) if isinstance(item, Mapping) else item
+                for item in value
+            ]
+        else:
+            normalized[key] = value
+    if normalized.get("type") == "array" and "items" not in normalized:
+        normalized["items"] = {"type": "object"}
+    return normalized
+
+
+def build_agent_turn_expectation(
+    allowed_tools: Sequence[str] = (),
+    proposal_schema: Mapping[str, object] | None = None,
+) -> StructuredOutputExpectation:
+    """Build the per-run ``agent_turn.v1`` schema, constraining ``tool_name``
+    to the agent's declared ``spec.toolset`` and ``proposal`` to the agent's
+    declared ``spec.output_schema`` when provided.
+    """
+
+    tool_name_schema: dict[str, object] = {"type": "string"}
+    if allowed_tools:
+        tool_name_schema["enum"] = list(allowed_tools)
+    proposal_prop: dict[str, object] = (
+        _normalize_schema_for_provider(proposal_schema)
+        if proposal_schema
+        else {"type": "object"}
+    )
+    return StructuredOutputExpectation(
+        schema_name=AGENT_TURN_SCHEMA_NAME,
+        schema={
+            "type": "object",
+            "required": ["kind"],
+            "properties": {
+                "kind": {"type": "string", "enum": [TURN_KIND_TOOL_CALL, TURN_KIND_FINAL]},
+                "tool_name": tool_name_schema,
+                "tool_arguments": {"type": "object"},
+                "text": {"type": "string"},
+                "proposal": proposal_prop,
+            },
+        },
+    )
 
 
 def render_prompt(*, system_instruction: str, transcript_lines: list[str]) -> str:
@@ -153,6 +206,7 @@ __all__ = [
     "AGENT_TURN_SCHEMA_NAME",
     "TURN_KIND_FINAL",
     "TURN_KIND_TOOL_CALL",
+    "build_agent_turn_expectation",
     "final_proposal",
     "output_to_llm_parts",
     "render_prompt",

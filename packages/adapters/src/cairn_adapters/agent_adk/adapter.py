@@ -34,7 +34,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from cairn_kernel.errors import ForbiddenError
+from cairn_kernel.errors import ForbiddenError, ValidationError
 from cairn_kernel.hex.ports import Clock
 from cairn_kernel.model.ports import ModelPort, ModelRequest, SafetyParameters
 from cairn_kits.loop.budget import BudgetDimension
@@ -54,6 +54,7 @@ from cairn_adapters.agent_adk.translation import (
     AGENT_TURN_EXPECTATION,
     TURN_KIND_FINAL,
     TURN_KIND_TOOL_CALL,
+    build_agent_turn_expectation,
     final_proposal,
     output_to_llm_parts,
     render_prompt,
@@ -125,6 +126,8 @@ class _GatewayBackedLlm:
         system_instruction: str,
         prompt_id: str,
         prompt_version: int,
+        allowed_tools: tuple[str, ...] = (),
+        proposal_schema: Mapping[str, object] | None = None,
     ) -> None:
         from google.adk.models.base_llm import BaseLlm
         from google.genai import types as genai_types
@@ -135,6 +138,11 @@ class _GatewayBackedLlm:
         system_instruction_ref = system_instruction
         prompt_id_ref = prompt_id
         prompt_version_ref = prompt_version
+        turn_expectation_ref = (
+            build_agent_turn_expectation(allowed_tools, proposal_schema=proposal_schema)
+            if (allowed_tools or proposal_schema)
+            else AGENT_TURN_EXPECTATION
+        )
 
         class _Impl(BaseLlm):
             def __init__(self) -> None:
@@ -147,7 +155,7 @@ class _GatewayBackedLlm:
                 )
                 request = ModelRequest(
                     prompt=prompt,
-                    structured_output=AGENT_TURN_EXPECTATION,
+                    structured_output=turn_expectation_ref,
                     safety=SafetyParameters(max_output_tokens=2048),
                     tenant_id=context_ref.tenant_id,
                     correlation_id=context_ref.correlation_id,
@@ -229,7 +237,10 @@ def _build_tool_function(tool_name: str, tool_invoker: ToolInvokerPort, sink: _S
         """Invokes one CAIRN MCP tool through ``ToolInvokerPort``."""
 
         exhausted = _debit_step(sink, also_model_call=False)
-        result = tool_invoker.invoke(tool_name, dict(arguments or {}))
+        try:
+            result = tool_invoker.invoke(tool_name, dict(arguments or {}))
+        except ValidationError as exc:
+            result = {"error": str(exc)}
 
         step = AgentStep(
             index=sink.next_index(),
@@ -292,6 +303,8 @@ class AdkAgentLoop:
             system_instruction=system_instruction,
             prompt_id=prompt_id,
             prompt_version=prompt_version,
+            allowed_tools=spec.toolset,
+            proposal_schema=spec.output_schema.schema,
         )
 
         tools = [
