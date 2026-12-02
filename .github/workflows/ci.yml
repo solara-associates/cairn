@@ -337,5 +337,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install checkov
+      # Pinned (s945): unpinned installs float onto whatever checkov release
+      # is latest when a PR's CI happens to run, so a brand-new upstream
+      # check can fail a PR that never touched Terraform -- CKV_GCP_137
+      # shipped in 3.4.13 and failed PR #178 this way (see #179 for that
+      # finding, tracked separately rather than suppressed). Bump
+      # deliberately, in its own PR, after triaging what the new release's
+      # checks add.
+      - run: pip install checkov==3.4.11
       - run: checkov --directory ${{ matrix.dir }} --download-external-modules false
