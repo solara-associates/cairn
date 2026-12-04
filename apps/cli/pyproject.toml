@@ -4,6 +4,15 @@ version = "0.1.0"
 description = "CAIRN command-line interface"
 requires-python = ">=3.12"
 license = "Apache-2.0"
+dependencies = [
+    "cairn-modules",
+]
+
+[project.scripts]
+cairn-cli = "cairn_cli:main"
+
+[tool.uv.sources]
+cairn-modules = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
