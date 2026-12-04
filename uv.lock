@@ -160,6 +160,12 @@ requires-dist = [
 name = "cairn-cli"
 version = "0.1.0"
 source = { editable = "apps/cli" }
+dependencies = [
+    { name = "cairn-modules" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "cairn-modules", editable = "packages/modules" }]
 
 [[package]]
 name = "cairn-contracts"

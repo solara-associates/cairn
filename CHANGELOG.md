@@ -6,6 +6,10 @@ This project follows the pre-1.0 versioning scheme in `docs/release-process.md`:
 
 ## [Unreleased]
 
+### Added
+
+- **TCO calculator (`cairn_modules.tco`, `cairn-cli tco`).** Compares a client's current estate against its GCP-modernised target, for use in a modernisation proposal. Reuses R1-13's discount/growth projection formula and CAIRN's own pattern catalogue and GCP price list rather than a parallel costing model. Outputs 1/3/5-year TCO for both sides, payback period, cost per pattern and a sensitivity view of the three biggest cost drivers, exported as JSON or a one-page markdown summary. Every pricing assumption not supplied by the caller comes from a new, versioned, dated and sourced table (`pricing/tco-default-assumptions-seed.yaml`), overridable field by field. See `docs/specs/tco-calculator.md` for the model and a worked example.
+
 ### Fixed
 
 - **First live Vertex AI Gemini smoke test (`tests/live/test_live_agent_smoke.py`) — passed after fixing live-model integration gaps.**

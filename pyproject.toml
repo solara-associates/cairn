@@ -41,6 +41,7 @@ testpaths = [
     "apps/api/tests",
     "apps/worker/tests",
     "apps/mcp-gateway/tests",
+    "apps/cli/tests",
 ]
 # R6-20: `live_model` makes one real call to a configured model provider
 # (tests/live/test_live_agent_smoke.py) -- opt-in only, and deselected by

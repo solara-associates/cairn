@@ -1,0 +1,46 @@
+# TCO calculator default assumptions -- every figure here is a default,
+# not a measurement of any specific client, and every one is designed to
+# be overridden with the client's own number (packages/modules/src/
+# cairn_modules/tco/rate_card.py; see docs/specs/tco-calculator.md).
+#
+# How to update: add a new, higher `version` (same CalVer scheme as
+# pricing/gcp-price-list-seed.yaml, YYYY.MM.N) with the new `entries`,
+# each carrying its own `source` and `source_date` -- do not edit an
+# entry under a `status: PUBLISHED` release in place; publish a new
+# version instead, the same immutability rule R1-13's price list uses.
+version: "2026.12.1"
+released_at: "2026-12-04T00:00:00Z"
+status: PUBLISHED
+entries:
+  - id: migration-day-rate-gbp
+    description: >
+      Blended day rate for a cloud migration consultant/architect
+      (packages/modules/src/cairn_modules/tco/model.py
+      TcoComparisonAssumptions.migration_day_rate_minor), used to convert a
+      pattern's migration_effort_days into a one-off cost.
+    unit: day
+    unit_amount_minor: 60000
+    currency: GBP
+    source: "itjobswatch.co.uk, UK 'Cloud architect' contract day rate, median of advertised rates, 6 months to 2026-08-20"
+    source_date: "2026-08-20"
+    notes: >
+      A median across all UK regions and seniorities; a client's actual
+      blended rate (their own staff, a named SI, or a mix) will usually
+      differ and should replace this figure directly.
+  - id: ops-fte-fully-loaded-monthly-gbp
+    description: >
+      Fully-loaded monthly cost of one infrastructure operations FTE
+      (TcoComparisonAssumptions / CurrentEstateInputs.
+      people_cost_minor_per_fte_month), covering the people effort to
+      operate the current estate.
+    unit: fte-month
+    unit_amount_minor: 595833
+    currency: GBP
+    source: "itjobswatch.co.uk, UK 'Infrastructure Engineer' median advertised salary, 6 months to 2026-11-20, loaded at 1.3x for employer NI/pension/overhead (loading factor is this file's own assumption, not itjobswatch's)"
+    source_date: "2026-11-20"
+    notes: >
+      55000 GBP/year median salary * 1.3 loading / 12 months, rounded to
+      the nearest penny. The 1.3x loading factor is a common rule of
+      thumb for UK employer on-costs, not a measured figure -- override
+      people_cost_minor_per_fte_month directly if the client knows their
+      own fully-loaded rate.
